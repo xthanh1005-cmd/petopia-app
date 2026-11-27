@@ -29,7 +29,7 @@ class PetController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới Pet thành công.',
+            'message' => 'Tạo mới thú cưng thành công.',
             'data' => new PetResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class PetController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật Pet thành công.',
+            'message' => 'Cập nhật thú cưng thành công.',
             'data' => new PetResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class PetController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa Pet thành công.',
+            'message' => 'Xóa thú cưng thành công.',
         ]);
     }
 }

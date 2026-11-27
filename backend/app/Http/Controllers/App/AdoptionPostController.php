@@ -29,7 +29,7 @@ class AdoptionPostController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới AdoptionPost thành công.',
+            'message' => 'Tạo mới bài viết nhận nuôi thành công.',
             'data' => new AdoptionPostResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class AdoptionPostController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật AdoptionPost thành công.',
+            'message' => 'Cập nhật bài viết nhận nuôi thành công.',
             'data' => new AdoptionPostResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class AdoptionPostController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa AdoptionPost thành công.',
+            'message' => 'Xóa bài viết nhận nuôi thành công.',
         ]);
     }
 }

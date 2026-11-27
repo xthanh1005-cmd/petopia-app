@@ -29,7 +29,7 @@ class CommentController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới Comment thành công.',
+            'message' => 'Tạo mới bình luận thành công.',
             'data' => new CommentResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class CommentController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật Comment thành công.',
+            'message' => 'Cập nhật bình luận thành công.',
             'data' => new CommentResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class CommentController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa Comment thành công.',
+            'message' => 'Xóa bình luận thành công.',
         ]);
     }
 }

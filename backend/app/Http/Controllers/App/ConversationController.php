@@ -29,7 +29,7 @@ class ConversationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới Conversation thành công.',
+            'message' => 'Tạo mới cuộc trò chuyện thành công.',
             'data' => new ConversationResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class ConversationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật Conversation thành công.',
+            'message' => 'Cập nhật cuộc trò chuyện thành công.',
             'data' => new ConversationResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class ConversationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa Conversation thành công.',
+            'message' => 'Xóa cuộc trò chuyện thành công.',
         ]);
     }
 }

@@ -29,7 +29,7 @@ class LostPetReportController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới LostPetReport thành công.',
+            'message' => 'Tạo mới báo cáo thú cưng thất lạc thành công.',
             'data' => new LostPetReportResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class LostPetReportController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật LostPetReport thành công.',
+            'message' => 'Cập nhật báo cáo thú cưng thất lạc thành công.',
             'data' => new LostPetReportResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class LostPetReportController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa LostPetReport thành công.',
+            'message' => 'Xóa báo cáo thú cưng thất lạc thành công.',
         ]);
     }
 }

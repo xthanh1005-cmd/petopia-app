@@ -29,7 +29,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới Notification thành công.',
+            'message' => 'Tạo mới thông báo thành công.',
             'data' => new NotificationResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật Notification thành công.',
+            'message' => 'Cập nhật thông báo thành công.',
             'data' => new NotificationResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa Notification thành công.',
+            'message' => 'Xóa thông báo thành công.',
         ]);
     }
 }

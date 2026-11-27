@@ -13,7 +13,12 @@ class AdoptionPost extends Model
 
     protected $table = 'adoption_posts';
 
-    protected $fillable = ['user_id', 'pet_id', 'title', 'description', 'species', 'breed', 'age_description', 'gender', 'health_status', 'adoption_conditions', 'contact_phone', 'status'];
+    protected $fillable = ['user_id', 'pet_id', 'title', 'description', 'images', 'species', 'breed', 'age_description', 'gender', 'health_status', 'adoption_conditions', 'contact_phone', 'status'];
+
+    protected function casts(): array
+    {
+        return ['images' => 'array'];
+    }
 
     public function user() { return $this->belongsTo(User::class); }
 

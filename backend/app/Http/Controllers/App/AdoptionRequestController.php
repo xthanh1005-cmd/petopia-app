@@ -29,7 +29,7 @@ class AdoptionRequestController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới AdoptionRequest thành công.',
+            'message' => 'Tạo mới yêu cầu nhận nuôi thành công.',
             'data' => new AdoptionRequestResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class AdoptionRequestController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật AdoptionRequest thành công.',
+            'message' => 'Cập nhật yêu cầu nhận nuôi thành công.',
             'data' => new AdoptionRequestResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class AdoptionRequestController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa AdoptionRequest thành công.',
+            'message' => 'Xóa yêu cầu nhận nuôi thành công.',
         ]);
     }
 }

@@ -13,7 +13,12 @@ class LostPetReport extends Model
 
     protected $table = 'lost_pet_reports';
 
-    protected $fillable = ['user_id', 'pet_id', 'title', 'description', 'species', 'breed', 'last_seen_address', 'latitude', 'longitude', 'lost_date', 'contact_phone', 'reward', 'status'];
+    protected $fillable = ['user_id', 'pet_id', 'title', 'description', 'images', 'species', 'breed', 'last_seen_address', 'latitude', 'longitude', 'lost_date', 'contact_phone', 'reward', 'status'];
+
+    protected function casts(): array
+    {
+        return ['images' => 'array'];
+    }
 
     public function user() { return $this->belongsTo(User::class); }
 

@@ -29,7 +29,7 @@ class PetHealthRecordController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới PetHealthRecord thành công.',
+            'message' => 'Tạo mới hồ sơ sức khỏe thú cưng thành công.',
             'data' => new PetHealthRecordResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class PetHealthRecordController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật PetHealthRecord thành công.',
+            'message' => 'Cập nhật hồ sơ sức khỏe thú cưng thành công.',
             'data' => new PetHealthRecordResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class PetHealthRecordController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa PetHealthRecord thành công.',
+            'message' => 'Xóa hồ sơ sức khỏe thú cưng thành công.',
         ]);
     }
 }

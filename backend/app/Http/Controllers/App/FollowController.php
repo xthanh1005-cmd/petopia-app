@@ -29,7 +29,7 @@ class FollowController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới Follow thành công.',
+            'message' => 'Tạo mới theo dõi thành công.',
             'data' => new FollowResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class FollowController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật Follow thành công.',
+            'message' => 'Cập nhật theo dõi thành công.',
             'data' => new FollowResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class FollowController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa Follow thành công.',
+            'message' => 'Xóa theo dõi thành công.',
         ]);
     }
 }

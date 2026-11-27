@@ -13,7 +13,7 @@ class Pet extends Model
 
     protected $table = 'pets';
 
-    protected $fillable = ['user_id', 'name', 'species', 'breed', 'gender', 'date_of_birth', 'weight', 'color', 'description', 'avatar', 'status'];
+    protected $fillable = ['user_id', 'name', 'species', 'breed', 'gender', 'date_of_birth', 'weight', 'height', 'color', 'description', 'avatar', 'status'];
 
     public function user() { return $this->belongsTo(User::class); }
 

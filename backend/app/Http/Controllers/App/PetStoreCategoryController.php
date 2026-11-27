@@ -29,7 +29,7 @@ class PetStoreCategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới PetStoreCategory thành công.',
+            'message' => 'Tạo mới danh mục cửa hàng thú cưng  thành công.',
             'data' => new PetStoreCategoryResource($item),
         ], 201);
     }

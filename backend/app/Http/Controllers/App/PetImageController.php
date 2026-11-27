@@ -29,7 +29,7 @@ class PetImageController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới PetImage thành công.',
+            'message' => 'Tạo mới hình ảnh thú cưng thành công.',
             'data' => new PetImageResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class PetImageController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật PetImage thành công.',
+            'message' => 'Cập nhật hình ảnh thú cưng thành công.',
             'data' => new PetImageResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class PetImageController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa PetImage thành công.',
+            'message' => 'Xóa hình ảnh thú cưng thành công.',
         ]);
     }
 }

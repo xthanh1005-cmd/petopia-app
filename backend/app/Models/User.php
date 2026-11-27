@@ -43,4 +43,11 @@ class User extends Authenticatable
 
     public function notifications() { return $this->hasMany(Notification::class); }
 
+    public function getInitialAttribute(): string
+    {
+        $parts = preg_split('/\s+/u', trim((string) $this->full_name)) ?: [];
+        $lastName = end($parts) ?: 'U';
+
+        return mb_strtoupper(mb_substr($lastName, 0, 1, 'UTF-8'), 'UTF-8');
+    }
 }

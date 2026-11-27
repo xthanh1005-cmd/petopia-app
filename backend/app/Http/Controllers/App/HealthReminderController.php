@@ -29,7 +29,7 @@ class HealthReminderController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới HealthReminder thành công.',
+            'message' => 'Tạo mới nhắc nhở sức khỏe thành công.',
             'data' => new HealthReminderResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class HealthReminderController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật HealthReminder thành công.',
+            'message' => 'Cập nhật nhắc nhở sức khỏe thành công.',
             'data' => new HealthReminderResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class HealthReminderController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa HealthReminder thành công.',
+            'message' => 'Xóa nhắc nhở sức khỏe thành công.',
         ]);
     }
 }

@@ -29,7 +29,7 @@ class MessageController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tạo mới Message thành công.',
+            'message' => 'Tạo mới tin nhắn thành công.',
             'data' => new MessageResource($item),
         ], 201);
     }
@@ -51,7 +51,7 @@ class MessageController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cập nhật Message thành công.',
+            'message' => 'Cập nhật tin nhắn thành công.',
             'data' => new MessageResource($item),
         ]);
     }
@@ -63,7 +63,7 @@ class MessageController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Xóa Message thành công.',
+            'message' => 'Xóa tin nhắn thành công.',
         ]);
     }
 }
