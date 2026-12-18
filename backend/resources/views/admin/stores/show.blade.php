@@ -13,6 +13,12 @@
         'hidden' => 'Đã ẩn',
         default => $store->status,
     };
+    $hasValidCoordinates = $store->latitude !== null
+        && $store->longitude !== null
+        && !((float) $store->latitude === 0.0 && (float) $store->longitude === 0.0);
+    $mapQuery = $hasValidCoordinates
+        ? $store->latitude . ',' . $store->longitude
+        : $store->address;
 @endphp
 
 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -51,22 +57,52 @@
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-    <x-bladewind::card title="Thông tin cửa hàng">
-        <div class="mb-3">
-            <x-bladewind::tag label="{{ $storeStatusLabel }}" color="{{ $store->status === 'approved' ? 'green' : ($store->status === 'pending' ? 'yellow' : 'red') }}" />
-        </div>
-        <dl class="space-y-2.5 text-xs">
-            <div><dt class="text-slate-500">Chủ sở hữu:</dt><dd class="font-semibold">{{ $store->owner?->full_name }}</dd></div>
-            <div><dt class="text-slate-500">Số điện thoại:</dt><dd class="font-mono font-semibold">{{ $store->phone }}</dd></div>
-            <div><dt class="text-slate-500">Email / Website:</dt><dd>{{ $store->email ?? '—' }} · {{ $store->website ?? '—' }}</dd></div>
-            <div><dt class="text-slate-500">Giờ mở cửa:</dt><dd class="font-mono">{{ $store->opening_hours ?? '—' }}</dd></div>
-            <div><dt class="text-slate-500">Địa chỉ:</dt><dd>{{ $store->address }}</dd></div>
-            <div><dt class="text-slate-500">Mô tả:</dt><dd class="mt-1 text-slate-700">{{ $store->description }}</dd></div>
-            @if($store->approver)
-                <div class="pt-2 border-t border-slate-100"><dt class="text-slate-500">Người duyệt:</dt><dd class="font-semibold">{{ $store->approver->full_name }} ({{ $store->approved_at }})</dd></div>
-            @endif
-        </dl>
-    </x-bladewind::card>
+    <div class="space-y-5">
+        <x-bladewind::card title="Thông tin cửa hàng">
+            <div class="mb-3">
+                <x-bladewind::tag label="{{ $storeStatusLabel }}" color="{{ $store->status === 'approved' ? 'green' : ($store->status === 'pending' ? 'yellow' : 'red') }}" />
+            </div>
+            <dl class="space-y-2.5 text-xs">
+                <div><dt class="text-slate-500">Chủ sở hữu:</dt><dd class="font-semibold">{{ $store->owner?->full_name }}</dd></div>
+                <div><dt class="text-slate-500">Số điện thoại:</dt><dd class="font-mono font-semibold">{{ $store->phone }}</dd></div>
+                <div><dt class="text-slate-500">Email / Website:</dt><dd>{{ $store->email ?? '—' }} · {{ $store->website ?? '—' }}</dd></div>
+                <div><dt class="text-slate-500">Giờ mở cửa:</dt><dd class="font-mono">{{ $store->opening_hours ?? '—' }}</dd></div>
+                <div><dt class="text-slate-500">Địa chỉ:</dt><dd>{{ $store->address }}</dd></div>
+                <div>
+                    <dt class="text-slate-500">Tọa độ & Bản đồ:</dt>
+                    <dd class="mt-1 space-y-2">
+                        @if($hasValidCoordinates)
+                            <div class="font-mono text-[11px] text-slate-700">{{ $store->latitude }}, {{ $store->longitude }}</div>
+                        @else
+                            <div class="text-[11px] text-amber-700">Chưa có tọa độ GPS</div>
+                        @endif
+                        <div class="flex flex-wrap gap-2">
+                            <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($mapQuery) }}" target="_blank" rel="noopener"
+                               class="inline-flex items-center px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold text-[11px] hover:bg-blue-100">
+                                Mở trên Google Maps
+                            </a>
+                            <a href="https://www.google.com/maps/dir/?api=1&destination={{ urlencode($mapQuery) }}" target="_blank" rel="noopener"
+                               class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold text-[11px] hover:bg-emerald-100">
+                                Chỉ đường
+                            </a>
+                        </div>
+                    </dd>
+                </div>
+                <div><dt class="text-slate-500">Mô tả:</dt><dd class="mt-1 text-slate-700">{{ $store->description }}</dd></div>
+                @if($store->approver)
+                    <div class="pt-2 border-t border-slate-100"><dt class="text-slate-500">Người duyệt:</dt><dd class="font-semibold">{{ $store->approver->full_name }} ({{ $store->approved_at }})</dd></div>
+                @endif
+            </dl>
+        </x-bladewind::card>
+
+        @if($hasValidCoordinates)
+            <x-bladewind::card title="Vị trí cửa hàng trên bản đồ">
+                <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+                <div id="store-detail-map" class="w-full h-60 rounded-xl overflow-hidden border border-slate-200 z-0"></div>
+                <p class="mt-2 text-[11px] text-slate-500">Bản đồ © OpenStreetMap contributors</p>
+            </x-bladewind::card>
+        @endif
+    </div>
 
     <div class="lg:col-span-2 space-y-5">
         <x-bladewind::card title="Hình ảnh cửa hàng ({{ $store->images->count() }} ảnh)">
@@ -254,4 +290,23 @@
         modal.classList.remove('flex');
     }
 </script>
+@if($hasValidCoordinates)
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    (() => {
+        const el = document.getElementById('store-detail-map');
+        if (!el || !window.L) return;
+        const lat = {{ (float) $store->latitude }};
+        const lng = {{ (float) $store->longitude }};
+        const map = L.map(el).setView([lat, lng], 16);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        const marker = L.marker([lat, lng]).addTo(map);
+        marker.bindPopup(@json($store->name . ' — ' . $store->address)).openPopup();
+        map.whenReady(() => map.invalidateSize());
+    })();
+</script>
+@endif
 @endsection

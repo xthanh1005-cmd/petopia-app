@@ -30,7 +30,7 @@ export function confirmAction(
   ]);
 }
 
-export const SPECIES_OPTIONS = ['Chó', 'Mèo', 'Chim', 'Thỏ', 'Khác'] as const;
+export const SPECIES_OPTIONS = ['Chó', 'Mèo', 'Chim', 'Thỏ', 'Hamster', 'Cá', 'Sóc', 'Khác'] as const;
 
 export const PET_GENDER_OPTIONS = [
   { value: 'male', label: 'Đực' },

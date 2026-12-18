@@ -102,9 +102,9 @@ export default function StoreDetailScreen() {
     const hasValidCoords =
       Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
 
-    const destination = trimmedAddress || (hasValidCoords ? `${lat},${lng}` : '');
+    const destination = hasValidCoords ? `${lat},${lng}` : trimmedAddress;
     if (!destination) {
-      showToast('Cửa hàng chưa có thông tin địa chỉ.', 'error');
+      showToast('Cửa hàng chưa có thông tin địa chỉ hoặc tọa độ.', 'error');
       return;
     }
 
@@ -281,10 +281,12 @@ export default function StoreDetailScreen() {
             </View>
 
             <View className="mt-3 gap-2">
-              <View className="flex-row items-start">
+              <Pressable onPress={handleOpenMap} className="flex-row items-start active:opacity-75">
                 <Ionicons name="location-outline" size={16} color={colors.primary} />
-                <Text className="ml-2 text-xs leading-5 text-navy flex-1">{store.address}</Text>
-              </View>
+                <Text className="ml-2 text-xs leading-5 text-brand font-medium underline flex-1">
+                  {store.address}
+                </Text>
+              </Pressable>
               <View className="flex-row items-center">
                 <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
                 <Text className="ml-2 text-xs text-slate-sub">
