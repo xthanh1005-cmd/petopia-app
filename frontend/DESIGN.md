@@ -338,6 +338,10 @@ Màu xanh cho focus/CTA và pastel cho lựa chọn là suy rộng từ các sty
 - **Báo cáo vi phạm** (`/reports/create`): form chọn loại nội dung/đối tượng, lý do dạng lựa chọn ngắn và mô tả bổ sung; nút gửi xanh. Lịch sử báo cáo cá nhân (`/reports`) là danh sách tối giản có trạng thái và ngày gửi; dùng `POST /reports` và `GET /reports/my`.
 
 
+---
+
+
+
 
 
 

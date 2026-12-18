@@ -18,6 +18,8 @@ class AdoptionRequestRequest extends FormRequest
             'requester_id' => 'required|exists:users,id',
             'message' => 'required|string',
             'living_conditions' => 'nullable|string',
+            'living_images' => 'nullable|array',
+            'living_images.*' => 'string',
             'experience' => 'nullable|string',
             'contact_phone' => 'required|string|max:20',
             'status' => 'nullable|string|max:50',

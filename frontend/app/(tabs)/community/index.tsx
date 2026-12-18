@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -21,11 +21,13 @@ import { useToast } from '@/components/feedback/Toast';
 import { Screen } from '@/components/layout/Screen';
 import { Chip } from '@/components/ui/Chip';
 import { useAuth } from '@/hooks/useAuth';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { usePagination } from '@/hooks/usePagination';
 import { postService } from '@/services/post.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { Post, PostCategory } from '@/types/models';
+import { confirmAction } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function CommunityScreen() {
@@ -37,6 +39,8 @@ export default function CommunityScreen() {
   const [feed, setFeed] = useState<'all' | 'following'>('all');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(searchQuery, 300);
+  const hasFocusedRef = useRef(false);
 
   useEffect(() => {
     postService.getCategories().then(setCategories).catch(() => {});
@@ -49,9 +53,9 @@ export default function CommunityScreen() {
         per_page: perPage,
         feed,
         category_id: selectedCategoryId ?? undefined,
-        q: searchQuery.trim() || undefined,
+        q: debouncedQuery.trim() || undefined,
       }),
-    [feed, selectedCategoryId, searchQuery]
+    [feed, selectedCategoryId, debouncedQuery]
   );
 
   const {
@@ -64,7 +68,17 @@ export default function CommunityScreen() {
     refresh,
     reload,
     loadMore,
-  } = usePagination<Post>(fetcher, [feed, selectedCategoryId, searchQuery]);
+  } = usePagination<Post>(fetcher, [feed, selectedCategoryId, debouncedQuery]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      void refresh();
+    }, [refresh])
+  );
 
   const handleToggleLike = async (post: Post) => {
     if (!requireAuth('/(tabs)/community')) return;
@@ -83,22 +97,15 @@ export default function CommunityScreen() {
   };
 
   const handleDeletePost = (post: Post) => {
-    Alert.alert('Xóa bài viết', 'Bạn chắc chắn muốn xóa bài viết này?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await postService.deletePost(post.id);
-            setItems((prev) => prev.filter((item) => item.id !== post.id));
-            showToast('Đã xóa bài viết.');
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa bài viết', 'Bạn chắc chắn muốn xóa bài viết này?', async () => {
+      try {
+        await postService.deletePost(post.id);
+        setItems((prev) => prev.filter((item) => item.id !== post.id));
+        showToast('Đã xóa bài viết.');
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   const handleSelectFeed = (target: 'all' | 'following') => {
@@ -109,17 +116,24 @@ export default function CommunityScreen() {
   const renderHeader = () => (
     <View className="px-4 pt-2 pb-3">
       <View className="flex-row items-center justify-between mb-3">
-        <View>
+        <View className="flex-1 mr-2">
           <Text className="text-2xl font-extrabold text-navy">Cộng đồng</Text>
-          <Text className="text-xs text-slate-sub">Chia sẻ khoảnh khắc & kinh nghiệm nuôi thú cưng</Text>
+          <Text className="text-xs text-slate-sub">
+            Chia sẻ khoảnh khắc & kinh nghiệm nuôi thú cưng
+          </Text>
         </View>
         <View className="flex-row items-center gap-2">
           <Pressable
-            onPress={() => setSearchOpen((p) => !p)}
+            onPress={() => {
+              setSearchOpen((p) => {
+                if (p) setSearchQuery('');
+                return !p;
+              });
+            }}
             style={shadows.soft}
             className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-100"
           >
-            <Ionicons name="search-outline" size={19} color={colors.textPrimary} />
+            <Ionicons name={searchOpen ? 'close' : 'search-outline'} size={19} color={colors.textPrimary} />
           </Pressable>
           <Pressable
             onPress={() => {
@@ -140,8 +154,18 @@ export default function CommunityScreen() {
             onChangeText={setSearchQuery}
             placeholder="Tìm kiếm bài viết..."
             placeholderTextColor={colors.textMuted}
+            style={
+              Platform.OS === 'web'
+                ? ({ outlineStyle: 'none', outlineWidth: 0, boxShadow: 'none' } as never)
+                : undefined
+            }
             className="ml-2 flex-1 text-sm text-navy"
           />
+          {searchQuery ? (
+            <Pressable onPress={() => setSearchQuery('')}>
+              <Ionicons name="close-circle" size={17} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
         </View>
       )}
 
@@ -185,41 +209,37 @@ export default function CommunityScreen() {
 
   return (
     <Screen edges={['top']}>
-      {loading && items.length === 0 ? (
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {renderHeader()}
-          <Loading skeleton count={3} />
-        </ScrollView>
-      ) : error && items.length === 0 ? (
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {renderHeader()}
-          <ErrorView message={error} onRetry={reload} />
-        </ScrollView>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => String(item.id)}
-          ListHeaderComponent={renderHeader}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          renderItem={({ item }) => (
-            <View className="px-4">
-              <PostCard
-                post={item}
-                isOwner={Boolean(user && user.id === item.user_id)}
-                onPress={() => router.push(`/community/${item.id}`)}
-                onPressAuthor={() => router.push(`/profile/${item.user_id}`)}
-                onToggleLike={() => handleToggleLike(item)}
-                onEdit={() => router.push(`/community/edit/${item.id}`)}
-                onDelete={() => handleDeletePost(item)}
-                onReport={() => {
-                  if (requireAuth('/reports/create')) {
-                    router.push(`/reports/create?target_type=post&target_id=${item.id}`);
-                  }
-                }}
-              />
-            </View>
-          )}
-          ListEmptyComponent={
+      <FlatList
+        data={items}
+        keyExtractor={(item) => String(item.id)}
+        ListHeaderComponent={renderHeader()}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 24 }}
+        renderItem={({ item }) => (
+          <View className="px-4">
+            <PostCard
+              post={item}
+              isOwner={Boolean(user && user.id === item.user_id)}
+              onPress={() => router.push(`/community/${item.id}`)}
+              onPressAuthor={() => router.push(`/profile/${item.user_id}`)}
+              onToggleLike={() => handleToggleLike(item)}
+              onEdit={() => router.push(`/community/edit/${item.id}`)}
+              onDelete={() => handleDeletePost(item)}
+              onReport={() => {
+                const targetUrl = `/reports/create?target_type=post&target_id=${item.id}`;
+                if (requireAuth(targetUrl)) {
+                  router.push(targetUrl);
+                }
+              }}
+            />
+          </View>
+        )}
+        ListEmptyComponent={
+          loading ? (
+            <Loading skeleton count={3} />
+          ) : error ? (
+            <ErrorView message={error} onRetry={reload} />
+          ) : (
             <EmptyState
               icon="chatbubbles-outline"
               title="Chưa có bài viết nào"
@@ -229,27 +249,27 @@ export default function CommunityScreen() {
                 if (requireAuth('/community/create')) router.push('/community/create');
               }}
             />
-          }
-          ListFooterComponent={
-            loadingMore ? (
-              <View className="py-4 items-center">
-                <ActivityIndicator size="small" color={colors.primary} />
-              </View>
-            ) : undefined
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-            />
-          }
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.4}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
+          )
+        }
+        ListFooterComponent={
+          loadingMore ? (
+            <View className="py-4 items-center">
+              <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+          ) : undefined
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        showsVerticalScrollIndicator={false}
+      />
     </Screen>
   );
 }

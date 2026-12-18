@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Dimensions, Image, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { colors } from '@/theme/colors';
 import { resolveImageUrl } from '@/utils/format';
 
@@ -10,13 +10,12 @@ interface PetGalleryProps {
   roundedBottom?: boolean;
 }
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
-
 export function PetGallery({
   images,
   height = 310,
   roundedBottom = true,
 }: PetGalleryProps) {
+  const { width: screenWidth } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
   const validImages = images.map((u) => resolveImageUrl(u)).filter(Boolean) as string[];
 
@@ -37,12 +36,12 @@ export function PetGallery({
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={(e) => {
-            const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+            const idx = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, screenWidth));
             setActiveIndex(idx);
           }}
         >
           {validImages.map((uri, idx) => (
-            <View key={`${uri}-${idx}`} style={{ width: SCREEN_WIDTH, height }}>
+            <View key={`${uri}-${idx}`} style={{ width: screenWidth, height }}>
               <Image source={{ uri }} className="h-full w-full" resizeMode="cover" />
             </View>
           ))}

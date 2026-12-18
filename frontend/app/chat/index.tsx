@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -23,6 +23,7 @@ import { formatRelativeTime } from '@/utils/format';
 
 export default function ChatInboxScreen() {
   const { user, isAuthenticated, isLoading, requireAuth } = useAuth();
+  const hasFocusedRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -41,12 +42,16 @@ export default function ChatInboxScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
       if (isAuthenticated) void refresh();
     }, [isAuthenticated, refresh])
   );
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top', 'bottom']}>
       <Header title="Tin nhắn" />
 
       {loading && items.length === 0 ? (

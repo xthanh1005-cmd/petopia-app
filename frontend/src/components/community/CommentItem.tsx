@@ -68,7 +68,7 @@ export function CommentItem({
                 <Text className="text-xs font-semibold text-rose-500">Xóa</Text>
               </Pressable>
             )}
-            {!canDelete && onReport && (
+            {currentUserId !== comment.user_id && onReport && (
               <Pressable onPress={() => onReport(comment)} className="flex-row items-center">
                 <Ionicons name="flag-outline" size={12} color={colors.textMuted} />
                 <Text className="ml-1 text-xs text-muted">Báo cáo</Text>

@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $table = 'users';
 
@@ -33,6 +34,8 @@ class User extends Authenticatable
 
     public function userRoles() { return $this->hasMany(UserRole::class); }
 
+    public function roles() { return $this->belongsToMany(Role::class, 'user_roles'); }
+
     public function pets() { return $this->hasMany(Pet::class); }
 
     public function posts() { return $this->hasMany(Post::class); }
@@ -42,6 +45,34 @@ class User extends Authenticatable
     public function petStores() { return $this->hasMany(PetStore::class, 'owner_id'); }
 
     public function notifications() { return $this->hasMany(Notification::class); }
+
+    public function followers() { return $this->hasMany(Follow::class, 'following_id'); }
+
+    public function following() { return $this->hasMany(Follow::class, 'follower_id'); }
+
+    public function lostPetReports() { return $this->hasMany(LostPetReport::class); }
+
+    public function adoptionPosts() { return $this->hasMany(AdoptionPost::class); }
+
+    public function adoptionRequests() { return $this->hasMany(AdoptionRequest::class, 'requester_id'); }
+
+    public function healthReminders() { return $this->hasMany(HealthReminder::class); }
+
+    public function conversations()
+    {
+        return $this->belongsToMany(Conversation::class, 'conversation_members')
+            ->withPivot(['joined_at', 'last_read_at']);
+    }
+
+    public function hasRole(string|array $slugs): bool
+    {
+        $slugList = is_array($slugs) ? $slugs : [$slugs];
+        if ($this->role && in_array($this->role->slug, $slugList, true)) {
+            return true;
+        }
+
+        return $this->roles()->whereIn('slug', $slugList)->exists();
+    }
 
     public function getInitialAttribute(): string
     {

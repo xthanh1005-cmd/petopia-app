@@ -5,27 +5,37 @@
 @section('subheader', 'Phê duyệt cửa hàng mới, kiểm tra thông tin xác minh (không tự sửa giá/dịch vụ thay chủ cửa hàng)')
 
 @section('content')
-<div class="bg-surface border border-line rounded-2xl p-4 mb-5">
-    <form method="GET" action="{{ route('admin.stores.index') }}" class="flex flex-wrap items-center gap-3">
-        <input type="search" name="q" value="{{ request('q') }}" oninput="debouncedFilterSubmit(this.form)" placeholder="Tìm tên cửa hàng, địa chỉ, SĐT..."
-               class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-line bg-canvas/50 text-sm focus:outline-none focus:border-blue-500">
-        <select name="category_id" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-line bg-canvas/50 text-sm">
-            <option value="">Tất cả danh mục</option>
-            @foreach($categories as $cat)
-                <option value="{{ $cat->id }}" @selected(request('category_id') == $cat->id)>{{ $cat->name }}</option>
-            @endforeach
-        </select>
-        <select name="status" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-line bg-canvas/50 text-sm">
-            <option value="">Tất cả trạng thái</option>
-            <option value="pending" @selected(request('status') === 'pending')>Chờ duyệt</option>
-            <option value="approved" @selected(request('status') === 'approved')>Đã duyệt</option>
-            <option value="rejected" @selected(request('status') === 'rejected')>Từ chối</option>
-            <option value="hidden" @selected(request('status') === 'hidden')>Đã ẩn</option>
-        </select>
-        @if(request()->hasAny(['q', 'category_id', 'status']) && (request('q') !== '' || request('category_id') || request('status')))
-            <a href="{{ route('admin.stores.index') }}" class="px-3.5 py-2 rounded-xl border border-line text-xs font-semibold text-slate-600 hover:bg-slate-50 whitespace-nowrap">Xóa lọc</a>
-        @endif
-    </form>
+@if($isTrash)
+    @include('admin.partials.trash', ['trashItems' => $stores, 'restoreRoute' => 'admin.stores.restore', 'forceRoute' => 'admin.stores.force-delete', 'activeUrl' => route('admin.stores.index')])
+@else
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <div class="bg-surface border border-line rounded-2xl p-4 flex-1">
+        <form method="GET" action="{{ route('admin.stores.index') }}" class="flex flex-wrap items-center gap-3">
+            <input type="search" name="q" value="{{ request('q') }}" oninput="debouncedFilterSubmit(this.form)" placeholder="Tìm tên cửa hàng, địa chỉ, SĐT..."
+                   class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-line bg-canvas/50 text-sm focus:outline-none focus:border-blue-500">
+            <select name="category_id" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-line bg-canvas/50 text-sm">
+                <option value="">Tất cả danh mục</option>
+                @foreach($categories as $cat)
+                    <option value="{{ $cat->id }}" @selected(request('category_id') == $cat->id)>{{ $cat->name }}</option>
+                @endforeach
+            </select>
+            <select name="status" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-line bg-canvas/50 text-sm">
+                <option value="">Tất cả trạng thái</option>
+                <option value="pending" @selected(request('status') === 'pending')>Chờ duyệt</option>
+                <option value="approved" @selected(request('status') === 'approved')>Đã duyệt</option>
+                <option value="rejected" @selected(request('status') === 'rejected')>Từ chối</option>
+                <option value="hidden" @selected(request('status') === 'hidden')>Đã ẩn</option>
+            </select>
+            @if(request()->hasAny(['q', 'category_id', 'status']) && (request('q') !== '' || request('category_id') || request('status')))
+                <a href="{{ route('admin.stores.index') }}" class="px-3.5 py-2 rounded-xl border border-line text-xs font-semibold text-slate-600 hover:bg-slate-50 whitespace-nowrap">Xóa lọc</a>
+            @endif
+        </form>
+    </div>
+
+    <a href="{{ route('admin.stores.create') }}">
+        <x-bladewind::button color="blue" size="small">+ Thêm cửa hàng</x-bladewind::button>
+    </a>
+    <a href="{{ route('admin.stores.trash') }}" class="px-3.5 py-2 rounded-xl border border-line text-xs font-semibold text-stone-600 hover:bg-slate-50">🗑 Thùng rác</a>
 </div>
 
 <div class="bg-surface border border-line rounded-2xl overflow-hidden">
@@ -87,9 +97,12 @@
                             @endif
                         </td>
                         <td class="py-3.5 px-4 text-right">
-                            <div class="flex items-center justify-end gap-1.5">
+                            <div class="flex flex-wrap items-center justify-end gap-1.5">
                                 <a href="{{ route('admin.stores.show', $store) }}">
                                     <x-bladewind::button type="secondary" size="tiny">Xem chi tiết</x-bladewind::button>
+                                </a>
+                                <a href="{{ route('admin.stores.edit', $store) }}">
+                                    <x-bladewind::button type="secondary" size="tiny">Chỉnh sửa</x-bladewind::button>
                                 </a>
                                 @if($store->status === 'pending')
                                     <form action="{{ route('admin.stores.status', $store) }}" method="POST">
@@ -111,6 +124,10 @@
                                         <x-bladewind::button can_submit="true" color="green" size="tiny">Duyệt lại</x-bladewind::button>
                                     </form>
                                 @endif
+                                <form action="{{ route('admin.stores.destroy', $store) }}" method="POST" onsubmit="return confirm('Xác nhận xóa cửa hàng {{ addslashes($store->name) }}?');">
+                                    @csrf @method('DELETE')
+                                    <x-bladewind::button can_submit="true" color="red" size="tiny">Xóa</x-bladewind::button>
+                                </form>
                             </div>
                         </td>
                     </tr>
@@ -122,4 +139,5 @@
     </div>
     @include('admin.partials.pagination', ['paginator' => $stores])
 </div>
+@endif
 @endsection

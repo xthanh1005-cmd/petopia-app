@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Loading } from '@/components/feedback/Loading';
 import { useToast } from '@/components/feedback/Toast';
@@ -37,18 +37,19 @@ export default function CreateHealthReminderScreen() {
     }
   }, [isAuthenticated, isLoading, requireAuth]);
 
-  useEffect(() => {
-    if (isAuthenticated) {
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAuthenticated) return;
       petService
         .getMyPets({ per_page: 50 })
         .then((res) => {
           setPets(res.data);
-          if (res.data[0]) setPetId(res.data[0].id);
+          setPetId((prev) => prev ?? res.data[0]?.id ?? null);
         })
         .catch(() => {})
         .finally(() => setLoadingPets(false));
-    }
-  }, [isAuthenticated]);
+    }, [isAuthenticated])
+  );
 
   const handleSubmit = async () => {
     const errors: Record<string, string | undefined> = {

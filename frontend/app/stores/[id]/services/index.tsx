@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorView } from '@/components/feedback/Error';
 import { Loading } from '@/components/feedback/Loading';
@@ -13,6 +13,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { storeService } from '@/services/store.service';
 import { colors } from '@/theme/colors';
 import { PetStore, PetStoreService } from '@/types/models';
+import { confirmAction } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function StoreServicesScreen() {
@@ -51,22 +52,15 @@ export default function StoreServicesScreen() {
   const isOwner = Boolean(user && store && user.id === store.owner_id);
 
   const handleDelete = (serviceId: number) => {
-    Alert.alert('Xóa dịch vụ', 'Bạn chắc chắn muốn xóa dịch vụ này?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await storeService.deleteService(serviceId);
-            showToast('Đã xóa dịch vụ.');
-            await loadData();
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa dịch vụ', 'Bạn chắc chắn muốn xóa dịch vụ này?', async () => {
+      try {
+        await storeService.deleteService(serviceId);
+        showToast('Đã xóa dịch vụ.');
+        await loadData();
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   return (

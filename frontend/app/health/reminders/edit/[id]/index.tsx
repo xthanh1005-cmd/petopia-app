@@ -84,7 +84,7 @@ export default function EditHealthReminderScreen() {
         reminder_type: reminderType,
         reminder_date: reminderDate.trim(),
         repeat_type: repeatType,
-        note: note.trim() || undefined,
+        note: note.trim() || null,
       });
       showToast('Cập nhật lịch nhắc thành công!');
       router.replace('/health/reminders');

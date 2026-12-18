@@ -12,17 +12,17 @@ import {
 export interface StorePayload {
   category_id?: number | null;
   name: string;
-  description?: string;
+  description?: string | null;
   phone: string;
-  email?: string;
-  website?: string;
+  email?: string | null;
+  website?: string | null;
   address: string;
   province_code: string;
   district_code: string;
   ward_code: string;
   latitude?: number | string | null;
   longitude?: number | string | null;
-  opening_hours?: string;
+  opening_hours?: string | null;
   image_files?: PickedFile[];
 }
 

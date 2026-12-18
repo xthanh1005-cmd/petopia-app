@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Linking,
@@ -27,7 +26,7 @@ import { adoptionService } from '@/services/adoption.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { AdoptionRequest } from '@/types/models';
-import { formatDateTime, resolveImageUrl } from '@/utils/format';
+import { confirmAction, formatDateTime, resolveImageUrl } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function AdoptionPostRequestsScreen() {
@@ -58,31 +57,30 @@ export default function AdoptionPostRequestsScreen() {
         ? 'Khi duyệt đơn này, các đơn chờ khác sẽ tự động chuyển sang từ chối và tin chuyển sang Đã nhận nuôi.'
         : 'Bạn chắc chắn muốn từ chối đơn đăng ký này?';
 
-    Alert.alert(title, desc, [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: decision === 'approved' ? 'Duyệt đơn' : 'Từ chối',
-        style: decision === 'approved' ? 'default' : 'destructive',
-        onPress: async () => {
-          setProcessingId(req.id);
-          try {
-            await adoptionService.updateAdoptionRequestStatus(req.id, decision);
-            showToast(
-              decision === 'approved' ? 'Đã chấp thuận yêu cầu nhận nuôi!' : 'Đã từ chối yêu cầu.'
-            );
-            await reload();
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          } finally {
-            setProcessingId(null);
-          }
-        },
+    confirmAction(
+      title,
+      desc,
+      async () => {
+        setProcessingId(req.id);
+        try {
+          await adoptionService.updateAdoptionRequestStatus(req.id, decision);
+          showToast(
+            decision === 'approved' ? 'Đã chấp thuận yêu cầu nhận nuôi!' : 'Đã từ chối yêu cầu.'
+          );
+          await reload();
+        } catch (err) {
+          showToast(extractApiError(err).message, 'error');
+        } finally {
+          setProcessingId(null);
+        }
       },
-    ]);
+      decision === 'approved' ? 'Duyệt đơn' : 'Từ chối',
+      decision === 'rejected'
+    );
   };
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top', 'bottom']}>
       <Header title="Danh sách người ứng tuyển" />
 
       {loading && items.length === 0 ? (

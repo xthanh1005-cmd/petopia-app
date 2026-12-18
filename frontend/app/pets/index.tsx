@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -26,6 +26,7 @@ import { SPECIES_OPTIONS } from '@/utils/format';
 export default function MyPetsScreen() {
   const { isAuthenticated, isLoading, requireAuth } = useAuth();
   const [species, setSpecies] = useState('');
+  const hasFocusedRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -46,28 +47,41 @@ export default function MyPetsScreen() {
   const { items, loading, refreshing, loadingMore, error, refresh, reload, loadMore } =
     usePagination<Pet>(fetcher, [species], { enabled: isAuthenticated });
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (isAuthenticated) void refresh();
+    }, [isAuthenticated, refresh])
+  );
+
   const renderFilters = () => (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      className="px-4 pb-3"
-    >
-      <View className="flex-row items-center gap-2">
-        <Chip label="Tất cả" selected={species === ''} onPress={() => setSpecies('')} />
-        {SPECIES_OPTIONS.map((sp) => (
-          <Chip
-            key={sp}
-            label={sp}
-            selected={species === sp}
-            onPress={() => setSpecies(sp)}
-          />
-        ))}
-      </View>
-    </ScrollView>
+    <View className="pt-2 pb-3">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+      >
+        <View className="flex-row items-center gap-2">
+          <Chip label="Tất cả" selected={species === ''} onPress={() => setSpecies('')} />
+          {SPECIES_OPTIONS.map((sp) => (
+            <Chip
+              key={sp}
+              label={sp}
+              selected={species === sp}
+              onPress={() => setSpecies(sp)}
+            />
+          ))}
+        </View>
+      </ScrollView>
+    </View>
   );
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top', 'bottom']}>
       <Header
         title="Thú cưng của tôi"
         right={

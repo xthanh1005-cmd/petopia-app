@@ -79,9 +79,9 @@ export default function EditHealthRecordScreen() {
         record_type: recordType,
         title: title.trim(),
         record_date: recordDate.trim(),
-        next_due_date: nextDueDate.trim() || undefined,
-        clinic_name: clinicName.trim() || undefined,
-        description: description.trim() || undefined,
+        next_due_date: nextDueDate.trim() || null,
+        clinic_name: clinicName.trim() || null,
+        description: description.trim() || null,
         attachment: attachmentFiles[0] ?? undefined,
       });
       showToast('Cập nhật hồ sơ sức khỏe thành công!');

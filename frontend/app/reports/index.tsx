@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -25,6 +25,7 @@ import { formatDateTime, getTargetTypeLabel } from '@/utils/format';
 
 export default function MyReportsScreen() {
   const { isAuthenticated, isLoading, requireAuth } = useAuth();
+  const hasFocusedRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -42,12 +43,16 @@ export default function MyReportsScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
       if (isAuthenticated) void refresh();
     }, [isAuthenticated, refresh])
   );
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top', 'bottom']}>
       <Header
         title="Báo cáo vi phạm"
         right={

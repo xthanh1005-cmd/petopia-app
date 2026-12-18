@@ -14,7 +14,8 @@ class AdminPostController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Post::with(['user', 'category', 'images'])
+        $isTrash = $request->boolean('trash');
+        $query = ($isTrash ? Post::onlyTrashed() : Post::query())->with(['user', 'category', 'images'])
             ->withCount(['likes', 'comments']);
 
         if ($search = trim((string) $request->get('q', ''))) {
@@ -32,7 +33,27 @@ class AdminPostController extends Controller
         $posts = $query->latest()->paginate(10)->withQueryString();
         $categories = PostCategory::orderBy('id')->get();
 
-        return view('admin.posts.index', compact('posts', 'categories'));
+        return view('admin.posts.index', compact('posts', 'categories', 'isTrash'));
+    }
+
+    public function trash(Request $request): View
+    {
+        $request->merge(['trash' => '1']);
+        return $this->index($request);
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        Post::onlyTrashed()->findOrFail($id)->restore();
+        AdminActivityLog::record('Khôi phục bài viết', 'post', $id, 'Khôi phục từ thùng rác');
+        return redirect()->route('admin.posts.trash')->with('success', "Đã khôi phục bài viết #{$id}.");
+    }
+
+    public function forceDelete(int $id): RedirectResponse
+    {
+        Post::onlyTrashed()->findOrFail($id)->forceDelete();
+        AdminActivityLog::record('Xóa vĩnh viễn bài viết', 'post', $id, 'Xóa khỏi thùng rác');
+        return redirect()->route('admin.posts.trash')->with('success', "Đã xóa vĩnh viễn bài viết #{$id}.");
     }
 
     public function show(Post $post): View

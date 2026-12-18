@@ -57,9 +57,9 @@ export function PostCard({
           </View>
         </Pressable>
 
-        <View className="flex-row items-center gap-1.5">
+        <View className="flex-row items-center gap-1.5 shrink-0">
           {post.category?.name ? (
-            <View className="rounded-full bg-pastel-blue px-2.5 py-1">
+            <View className="max-w-[130px] rounded-full bg-pastel-blue px-2.5 py-1">
               <Text className="text-[11px] font-semibold text-brand" numberOfLines={1}>
                 {post.category.name}
               </Text>
@@ -133,7 +133,7 @@ export function PostCard({
       </Pressable>
 
       <View className="flex-row items-center justify-between pt-2.5 border-t border-slate-100">
-        <View className="flex-row items-center gap-4">
+        <View className="flex-row items-center gap-2.5">
           <Pressable
             onPress={onToggleLike}
             className="flex-row items-center rounded-full bg-surface px-3.5 py-1.5 active:opacity-80"
@@ -164,7 +164,7 @@ export function PostCard({
         </View>
 
         {onPress && (
-          <Pressable onPress={onPress}>
+          <Pressable onPress={onPress} className="shrink-0 pl-2 py-1">
             <Text className="text-xs font-semibold text-brand">Xem chi tiết</Text>
           </Pressable>
         )}

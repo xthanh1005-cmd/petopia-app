@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorView } from '@/components/feedback/Error';
 import { Loading } from '@/components/feedback/Loading';
@@ -20,7 +20,7 @@ import { storeService } from '@/services/store.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { PetStore, PetStoreReview, PetStoreService } from '@/types/models';
-import { resolveImageUrl } from '@/utils/format';
+import { confirmAction, resolveImageUrl } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function StoreDetailScreen() {
@@ -54,9 +54,21 @@ export default function StoreDetailScreen() {
     }
   }, [id]);
 
+  const hasFocusedRef = useRef(false);
+
   useEffect(() => {
     if (id) void loadAll();
   }, [id, loadAll]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (id) void loadAll();
+    }, [id, loadAll])
+  );
 
   const isOwner = Boolean(user && store && user.id === store.owner_id);
   const hasReviewed = Boolean(user && reviews.some((r) => r.user_id === user.id));
@@ -74,11 +86,32 @@ export default function StoreDetailScreen() {
 
   const handleOpenMap = () => {
     if (!store) return;
-    const query =
-      store.latitude && store.longitude
-        ? `${store.latitude},${store.longitude}`
-        : encodeURIComponent(store.address);
-    void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+    const trimmedAddress = store.address?.trim();
+    const lat =
+      store.latitude !== null &&
+      store.latitude !== undefined &&
+      String(store.latitude).trim() !== ''
+        ? Number(store.latitude)
+        : NaN;
+    const lng =
+      store.longitude !== null &&
+      store.longitude !== undefined &&
+      String(store.longitude).trim() !== ''
+        ? Number(store.longitude)
+        : NaN;
+    const hasValidCoords =
+      Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
+
+    const destination = trimmedAddress || (hasValidCoords ? `${lat},${lng}` : '');
+    if (!destination) {
+      showToast('Cửa hàng chưa có thông tin địa chỉ.', 'error');
+      return;
+    }
+
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+    void Linking.openURL(url).catch(() => {
+      showToast('Không thể mở bản đồ chỉ đường.', 'error');
+    });
   };
 
   const handleAddImage = async () => {
@@ -107,15 +140,46 @@ export default function StoreDetailScreen() {
     }
   };
 
-  const handleDeleteImage = async (imageId: number) => {
+  const handleDeleteImage = (imageId: number) => {
     if (!store) return;
-    try {
-      await storeService.deleteStoreImage(store.id, imageId);
-      showToast('Đã xóa ảnh.');
-      await loadAll();
-    } catch (err) {
-      showToast(extractApiError(err).message, 'error');
-    }
+    confirmAction(
+      'Xóa ảnh cửa hàng',
+      'Bạn muốn xóa ảnh này?',
+      async () => {
+        try {
+          await storeService.deleteStoreImage(store.id, imageId);
+          showToast('Đã xóa ảnh.');
+          await loadAll();
+        } catch (err) {
+          showToast(extractApiError(err).message, 'error');
+        }
+      },
+      'Xóa',
+      true
+    );
+  };
+
+  const handleDeleteStore = () => {
+    if (!store) return;
+    confirmAction(
+      'Xóa cửa hàng',
+      `Bạn chắc chắn muốn xóa cửa hàng "${store.name}"?`,
+      async () => {
+        try {
+          await storeService.deleteStore(store.id);
+          showToast('Đã xóa cửa hàng.');
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace('/(tabs)/stores');
+          }
+        } catch (err) {
+          showToast(extractApiError(err).message, 'error');
+        }
+      },
+      'Xóa',
+      true
+    );
   };
 
   const handleSubmitReview = async (payload: { rating: number; content?: string }) => {
@@ -129,26 +193,20 @@ export default function StoreDetailScreen() {
       const apiErr = extractApiError(err);
       setReviewApiErrors(apiErr.errors);
       showToast(apiErr.message, 'error');
+      throw err;
     }
   };
 
   const handleDeleteReview = (reviewId: number) => {
-    Alert.alert('Xóa đánh giá', 'Bạn muốn xóa đánh giá của mình?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await storeService.deleteReview(reviewId);
-            showToast('Đã xóa đánh giá.');
-            await loadAll();
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa đánh giá', 'Bạn muốn xóa đánh giá của mình?', async () => {
+      try {
+        await storeService.deleteReview(reviewId);
+        showToast('Đã xóa đánh giá.');
+        await loadAll();
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   if (loading) {
@@ -175,26 +233,29 @@ export default function StoreDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
         <View className="relative">
           <PetGallery images={galleryUrls} height={260} />
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/stores'))}
-            style={shadows.floating}
-            className="absolute left-4 top-4 h-10 w-10 items-center justify-center rounded-full bg-white/95"
-          >
-            <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-          </Pressable>
-          {!isOwner && (
+          <View className="absolute left-4 right-4 top-4 flex-row items-center justify-between">
             <Pressable
-              onPress={() => {
-                if (requireAuth(`/reports/create?target_type=pet_store&target_id=${store.id}`)) {
-                  router.push(`/reports/create?target_type=pet_store&target_id=${store.id}`);
-                }
-              }}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/stores'))}
               style={shadows.floating}
-              className="absolute right-4 top-4 h-10 w-10 items-center justify-center rounded-full bg-white/95"
+              className="h-10 w-10 items-center justify-center rounded-full bg-white/95"
             >
-              <Ionicons name="flag-outline" size={18} color={colors.heart} />
+              <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
             </Pressable>
-          )}
+
+            {!isOwner && (
+              <Pressable
+                onPress={() => {
+                  if (requireAuth(`/reports/create?target_type=pet_store&target_id=${store.id}`)) {
+                    router.push(`/reports/create?target_type=pet_store&target_id=${store.id}`);
+                  }
+                }}
+                style={shadows.floating}
+                className="h-10 w-10 items-center justify-center rounded-full bg-white/95"
+              >
+                <Ionicons name="flag-outline" size={18} color={colors.heart} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         <View className="px-4 -mt-8 pb-8">
@@ -234,32 +295,62 @@ export default function StoreDetailScreen() {
                 <Ionicons name="call-outline" size={16} color={colors.success} />
                 <Text className="ml-2 text-xs font-semibold text-navy">{store.phone}</Text>
               </View>
+              {store.email ? (
+                <View className="flex-row items-center">
+                  <Ionicons name="mail-outline" size={16} color={colors.primary} />
+                  <Text className="ml-2 text-xs text-slate-sub">{store.email}</Text>
+                </View>
+              ) : null}
+              {store.website ? (
+                <Pressable
+                  onPress={() => {
+                    const target = store.website?.startsWith('http')
+                      ? store.website
+                      : `https://${store.website}`;
+                    if (target) {
+                      void Linking.openURL(target).catch(() => {
+                        showToast('Không thể mở trang web này.', 'error');
+                      });
+                    }
+                  }}
+                  className="flex-row items-center"
+                >
+                  <Ionicons name="globe-outline" size={16} color={colors.primary} />
+                  <Text className="ml-2 text-xs font-medium text-brand" numberOfLines={1}>
+                    {store.website}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
 
             {/* Circular Quick Action Row */}
-            <View className="mt-4 flex-row items-center gap-3 pt-3 border-t border-slate-100">
+            <View className="mt-4 flex-row flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
               <Pressable
-                onPress={() => Linking.openURL(`tel:${store.phone}`)}
-                className="flex-row items-center rounded-full bg-pastel-green px-4 py-2"
+                onPress={() => {
+                  void Linking.openURL(`tel:${store.phone}`).catch(() => {
+                    showToast('Không thể thực hiện cuộc gọi.', 'error');
+                  });
+                }}
+                className="flex-row items-center rounded-full bg-pastel-green px-3.5 py-2"
               >
-                <Ionicons name="call" size={16} color={colors.success} />
+                <Ionicons name="call" size={15} color={colors.success} />
                 <Text className="ml-1.5 text-xs font-bold text-emerald-700">Gọi điện</Text>
               </Pressable>
 
               <Pressable
                 onPress={handleOpenMap}
-                className="flex-row items-center rounded-full bg-pastel-yellow px-4 py-2"
+                className="flex-row items-center rounded-full bg-pastel-yellow px-3.5 py-2"
               >
-                <Ionicons name="map" size={16} color={colors.warmYellow} />
+                <Ionicons name="map" size={15} color={colors.warmYellow} />
                 <Text className="ml-1.5 text-xs font-bold text-amber-800">Chỉ đường</Text>
               </Pressable>
 
               {!isOwner && (
                 <Pressable
                   onPress={handleChat}
-                  className="flex-row items-center rounded-full bg-pastel-blue px-4 py-2"
+                  className="flex-row items-center rounded-full bg-pastel-blue px-3.5 py-2"
                 >
-                  <Ionicons name="chatbubble-ellipses" size={16} color={colors.primary} />
+                  <Ionicons name="chatbubble-ellipses" size={15} color={colors.primary} />
                   <Text className="ml-1.5 text-xs font-bold text-brand">Nhắn tin</Text>
                 </Pressable>
               )}
@@ -293,6 +384,12 @@ export default function StoreDetailScreen() {
                   />
                 </View>
               </View>
+              <Button
+                title="Xóa cửa hàng"
+                variant="danger"
+                size="sm"
+                onPress={handleDeleteStore}
+              />
 
               <View className="flex-row items-center justify-between pt-2">
                 <Text className="text-xs font-semibold text-slate-sub">

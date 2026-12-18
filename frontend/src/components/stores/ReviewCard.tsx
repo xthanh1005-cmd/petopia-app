@@ -78,6 +78,8 @@ export function ReviewForm({ onSubmit, apiErrors }: ReviewFormProps) {
       });
       setContent('');
       setRating(5);
+    } catch {
+      // Parent handler already displays error toast and field validation
     } finally {
       setSubmitting(false);
     }

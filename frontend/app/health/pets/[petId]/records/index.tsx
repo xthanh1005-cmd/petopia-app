@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -28,6 +28,7 @@ export default function PetHealthRecordsScreen() {
   const { petId } = useLocalSearchParams<{ petId: string }>();
   const { isAuthenticated, isLoading, requireAuth } = useAuth();
   const [recordType, setRecordType] = useState('');
+  const hasFocusedRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -52,28 +53,39 @@ export default function PetHealthRecordsScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
       if (isAuthenticated && petId) void refresh();
     }, [isAuthenticated, petId, refresh])
   );
 
   const renderFilters = () => (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4 pb-3">
-      <View className="flex-row items-center gap-2">
-        <Chip label="Tất cả" selected={recordType === ''} onPress={() => setRecordType('')} />
-        {RECORD_TYPES.map((t) => (
-          <Chip
-            key={t.value}
-            label={t.label}
-            selected={recordType === t.value}
-            onPress={() => setRecordType(t.value)}
-          />
-        ))}
-      </View>
-    </ScrollView>
+    <View className="pt-2 pb-3">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+      >
+        <View className="flex-row items-center gap-2">
+          <Chip label="Tất cả" selected={recordType === ''} onPress={() => setRecordType('')} />
+          {RECORD_TYPES.map((t) => (
+            <Chip
+              key={t.value}
+              label={t.label}
+              selected={recordType === t.value}
+              onPress={() => setRecordType(t.value)}
+            />
+          ))}
+        </View>
+      </ScrollView>
+    </View>
   );
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top', 'bottom']}>
       <Header
         title="Hồ sơ sức khỏe"
         right={

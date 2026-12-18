@@ -86,10 +86,10 @@ export default function EditProfileScreen() {
     try {
       const updated = await authService.updateProfile({
         full_name: fullName.trim(),
-        phone: phone.trim() || undefined,
-        date_of_birth: dateOfBirth.trim() || undefined,
+        phone: phone.trim() || null,
+        date_of_birth: dateOfBirth.trim() || null,
         gender,
-        address: address.trim() || undefined,
+        address: address.trim() || null,
       });
       setUser(updated);
       showToast('Cập nhật hồ sơ thành công!');

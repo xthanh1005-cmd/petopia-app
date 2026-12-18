@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { ErrorView } from '@/components/feedback/Error';
 import { Loading } from '@/components/feedback/Loading';
 import { useToast } from '@/components/feedback/Toast';
@@ -17,7 +17,7 @@ import { chatService } from '@/services/chat.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { AdoptionPost } from '@/types/models';
-import { getGenderLabel } from '@/utils/format';
+import { confirmAction, getGenderLabel } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function AdoptionDetailScreen() {
@@ -28,6 +28,7 @@ export default function AdoptionDetailScreen() {
   const [post, setPost] = useState<AdoptionPost | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const hasFocusedRef = useRef(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -45,6 +46,16 @@ export default function AdoptionDetailScreen() {
   useEffect(() => {
     if (id) void loadData();
   }, [id, loadData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (id) void loadData();
+    }, [id, loadData])
+  );
 
   const isOwner = Boolean(user && post && user.id === post.user_id);
 
@@ -66,22 +77,19 @@ export default function AdoptionDetailScreen() {
 
   const handleDelete = () => {
     if (!post) return;
-    Alert.alert('Xóa tin nhận nuôi', 'Bạn chắc chắn muốn xóa tin này?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await adoptionService.deleteAdoption(post.id);
-            showToast('Đã xóa tin nhận nuôi.');
-            router.back();
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa tin nhận nuôi', 'Bạn chắc chắn muốn xóa tin này?', async () => {
+      try {
+        await adoptionService.deleteAdoption(post.id);
+        showToast('Đã xóa tin nhận nuôi.');
+        if (router.canGoBack()) {
+          router.back();
+        } else {
+          router.replace('/adoptions');
+        }
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   if (loading) {
@@ -112,27 +120,29 @@ export default function AdoptionDetailScreen() {
         {/* Top Gallery with Floating Back & Report Buttons */}
         <View className="relative">
           <PetGallery images={galleryImages} height={310} />
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/adoptions'))}
-            style={shadows.floating}
-            className="absolute left-4 top-4 h-10 w-10 items-center justify-center rounded-full bg-white/95"
-          >
-            <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-          </Pressable>
-
-          {!isOwner && (
+          <View className="absolute left-4 right-4 top-4 flex-row items-center justify-between">
             <Pressable
-              onPress={() => {
-                if (requireAuth(`/reports/create?target_type=adoption_post&target_id=${post.id}`)) {
-                  router.push(`/reports/create?target_type=adoption_post&target_id=${post.id}`);
-                }
-              }}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/adoptions'))}
               style={shadows.floating}
-              className="absolute right-4 top-4 h-10 w-10 items-center justify-center rounded-full bg-white/95"
+              className="h-10 w-10 items-center justify-center rounded-full bg-white/95"
             >
-              <Ionicons name="flag-outline" size={18} color={colors.heart} />
+              <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
             </Pressable>
-          )}
+
+            {!isOwner && (
+              <Pressable
+                onPress={() => {
+                  if (requireAuth(`/reports/create?target_type=adoption_post&target_id=${post.id}`)) {
+                    router.push(`/reports/create?target_type=adoption_post&target_id=${post.id}`);
+                  }
+                }}
+                style={shadows.floating}
+                className="h-10 w-10 items-center justify-center rounded-full bg-white/95"
+              >
+                <Ionicons name="flag-outline" size={18} color={colors.heart} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         {/* Overlapping Name & Info Card */}
@@ -276,7 +286,7 @@ export default function AdoptionDetailScreen() {
       {canRequest && (
         <View className="border-t border-slate-100 bg-white px-4 py-3">
           <Button
-            title="Adopt Me • Gửi yêu cầu nhận nuôi"
+            title="Gửi yêu cầu nhận nuôi"
             size="lg"
             onPress={() => {
               if (requireAuth(`/adoptions/${post.id}/request`)) {

@@ -1,8 +1,7 @@
-import { router } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Pressable,
@@ -24,13 +23,14 @@ import { adoptionService } from '@/services/adoption.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { AdoptionRequest } from '@/types/models';
-import { formatDateTime, resolveImageUrl } from '@/utils/format';
+import { confirmAction, formatDateTime, resolveImageUrl } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function MyAdoptionsScreen() {
   const { isAuthenticated, isLoading, requireAuth } = useAuth();
   const { showToast } = useToast();
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const hasFocusedRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -47,30 +47,39 @@ export default function MyAdoptionsScreen() {
   const { items, loading, refreshing, loadingMore, error, refresh, reload, loadMore } =
     usePagination<AdoptionRequest>(fetcher, [], { enabled: isAuthenticated });
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (isAuthenticated) void refresh();
+    }, [isAuthenticated, refresh])
+  );
+
   const handleCancel = (req: AdoptionRequest) => {
-    Alert.alert('Hủy yêu cầu', 'Bạn muốn hủy yêu cầu nhận nuôi này?', [
-      { text: 'Không', style: 'cancel' },
-      {
-        text: 'Hủy yêu cầu',
-        style: 'destructive',
-        onPress: async () => {
-          setCancellingId(req.id);
-          try {
-            await adoptionService.updateAdoptionRequestStatus(req.id, 'cancelled');
-            showToast('Đã hủy yêu cầu nhận nuôi.');
-            await reload();
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          } finally {
-            setCancellingId(null);
-          }
-        },
+    confirmAction(
+      'Hủy yêu cầu',
+      'Bạn muốn hủy yêu cầu nhận nuôi này?',
+      async () => {
+        setCancellingId(req.id);
+        try {
+          await adoptionService.updateAdoptionRequestStatus(req.id, 'cancelled');
+          showToast('Đã hủy yêu cầu nhận nuôi.');
+          await reload();
+        } catch (err) {
+          showToast(extractApiError(err).message, 'error');
+        } finally {
+          setCancellingId(null);
+        }
       },
-    ]);
+      'Hủy yêu cầu',
+      true
+    );
   };
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top', 'bottom']}>
       <Header title="Yêu cầu nhận nuôi của tôi" />
 
       {loading && items.length === 0 ? (
@@ -86,39 +95,40 @@ export default function MyAdoptionsScreen() {
             const post = item.adoption_post;
             const thumb = resolveImageUrl(post?.images?.[0]);
             return (
-              <Pressable
-                onPress={() => post && router.push(`/adoptions/${post.id}`)}
+              <View
                 style={shadows.card}
                 className="mb-3.5 rounded-3xl bg-white p-4 border border-slate-100"
               >
-                <View className="flex-row items-center">
-                  <View className="h-16 w-16 overflow-hidden rounded-2xl bg-pastel-yellow mr-3">
-                    {thumb ? (
-                      <Image source={{ uri: thumb }} className="h-full w-full" resizeMode="cover" />
-                    ) : null}
-                  </View>
-                  <View className="flex-1">
-                    <View className="flex-row items-center justify-between gap-2 mb-1">
-                      <StatusBadge status={item.status} />
-                      <Text className="text-[11px] text-muted">
-                        {formatDateTime(item.created_at)}
+                <Pressable onPress={() => post && router.push(`/adoptions/${post.id}`)}>
+                  <View className="flex-row items-center">
+                    <View className="h-16 w-16 overflow-hidden rounded-2xl bg-pastel-yellow mr-3">
+                      {thumb ? (
+                        <Image source={{ uri: thumb }} className="h-full w-full" resizeMode="cover" />
+                      ) : null}
+                    </View>
+                    <View className="flex-1">
+                      <View className="flex-row items-center justify-between gap-2 mb-1">
+                        <StatusBadge status={item.status} />
+                        <Text className="text-[11px] text-muted">
+                          {formatDateTime(item.created_at)}
+                        </Text>
+                      </View>
+                      <Text className="text-[15px] font-bold text-navy" numberOfLines={2}>
+                        {post?.title || `Tin nhận nuôi #${item.adoption_post_id}`}
                       </Text>
                     </View>
-                    <Text className="text-[15px] font-bold text-navy" numberOfLines={2}>
-                      {post?.title || `Tin nhận nuôi #${item.adoption_post_id}`}
-                    </Text>
                   </View>
-                </View>
 
-                <Text className="mt-3 text-xs text-slate-sub" numberOfLines={2}>
-                  Lời nhắn: {item.message}
-                </Text>
+                  <Text className="mt-3 text-xs text-slate-sub" numberOfLines={2}>
+                    Lời nhắn: {item.message}
+                  </Text>
 
-                {item.admin_note ? (
-                  <View className="mt-2 rounded-2xl bg-surface p-2.5">
-                    <Text className="text-xs text-navy">Ghi chú: {item.admin_note}</Text>
-                  </View>
-                ) : null}
+                  {item.admin_note ? (
+                    <View className="mt-2 rounded-2xl bg-surface p-2.5">
+                      <Text className="text-xs text-navy">Ghi chú: {item.admin_note}</Text>
+                    </View>
+                  ) : null}
+                </Pressable>
 
                 {item.status === 'pending' && (
                   <View className="mt-3">
@@ -131,7 +141,7 @@ export default function MyAdoptionsScreen() {
                     />
                   </View>
                 )}
-              </Pressable>
+              </View>
             );
           }}
           ListEmptyComponent={

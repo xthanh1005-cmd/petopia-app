@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { Loading } from '@/components/feedback/Loading';
 import { Screen } from '@/components/layout/Screen';
 import { SectionHeader } from '@/components/layout/SectionHeader';
@@ -53,7 +53,7 @@ export default function ProfileTabScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen edges={['top']}>
         <Loading />
       </Screen>
     );
@@ -61,10 +61,14 @@ export default function ProfileTabScreen() {
 
   if (!isAuthenticated || !user) {
     return (
-      <Screen padded className="justify-center">
+      <Screen padded edges={['top']} className="justify-center">
         <View className="items-center rounded-[32px] bg-pastel-blue/60 p-7">
-          <View className="h-20 w-20 items-center justify-center rounded-full bg-white mb-4">
-            <Ionicons name="person-outline" size={36} color={colors.primary} />
+          <View style={{ width: 72, height: 72, borderRadius: 36, overflow: 'hidden', marginBottom: 16 }}>
+            <Image
+              source={require('../../../assets/logo.png')}
+              style={{ width: 72, height: 72, borderRadius: 36, transform: [{ scale: 1.12 }] }}
+              resizeMode="cover"
+            />
           </View>
           <Text className="text-xl font-extrabold text-navy text-center">
             Đăng nhập vào Petopia
@@ -164,16 +168,16 @@ export default function ProfileTabScreen() {
   const isStoreOwner = user.role?.slug === 'store_owner' || myStores.length > 0;
 
   return (
-    <Screen scroll padded refreshing={refreshing} onRefresh={handleRefresh}>
+    <Screen scroll padded edges={['top']} refreshing={refreshing} onRefresh={handleRefresh}>
       {/* Profile Hero */}
       <View
         style={shadows.card}
         className="mt-3 mb-5 rounded-[28px] bg-white p-5 border border-slate-100"
       >
         <View className="flex-row items-center">
-          <Avatar uri={user.avatar} name={user.full_name} size={70} />
-          <View className="ml-4 flex-1">
-            <Text className="text-xl font-extrabold text-navy" numberOfLines={1}>
+          <Avatar uri={user.avatar} name={user.full_name} size={64} />
+          <View className="ml-3.5 flex-1">
+            <Text className="text-lg font-extrabold text-navy leading-6" numberOfLines={2}>
               {user.full_name}
             </Text>
             <View className="mt-1 self-start rounded-full bg-pastel-blue px-3 py-1">

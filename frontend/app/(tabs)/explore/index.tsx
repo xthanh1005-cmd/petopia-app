@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,6 +20,7 @@ import { Screen } from '@/components/layout/Screen';
 import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Chip } from '@/components/ui/Chip';
 import { useAuth } from '@/hooks/useAuth';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { usePagination } from '@/hooks/usePagination';
 import { adoptionService } from '@/services/adoption.service';
 import { colors } from '@/theme/colors';
@@ -31,6 +33,8 @@ export default function ExploreScreen() {
   const [selectedSpecies, setSelectedSpecies] = useState<string>('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(searchQuery, 300);
+  const hasFocusedRef = useRef(false);
 
   const fetcher = useCallback(
     (page: number, perPage: number) =>
@@ -38,9 +42,9 @@ export default function ExploreScreen() {
         page,
         per_page: perPage,
         species: selectedSpecies || undefined,
-        q: searchQuery.trim() || undefined,
+        q: debouncedQuery.trim() || undefined,
       }),
-    [selectedSpecies, searchQuery]
+    [selectedSpecies, debouncedQuery]
   );
 
   const {
@@ -52,7 +56,17 @@ export default function ExploreScreen() {
     refresh,
     reload,
     loadMore,
-  } = usePagination<AdoptionPost>(fetcher, [selectedSpecies, searchQuery], { perPage: 10 });
+  } = usePagination<AdoptionPost>(fetcher, [selectedSpecies, debouncedQuery], { perPage: 10 });
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      void refresh();
+    }, [refresh])
+  );
 
   const renderHeader = () => (
     <View className="pb-2">
@@ -70,7 +84,12 @@ export default function ExploreScreen() {
 
         <View className="flex-row items-center gap-2">
           <Pressable
-            onPress={() => setSearchOpen((prev) => !prev)}
+            onPress={() => {
+              setSearchOpen((prev) => {
+                if (prev) setSearchQuery('');
+                return !prev;
+              });
+            }}
             style={shadows.soft}
             className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-100"
           >
@@ -118,6 +137,11 @@ export default function ExploreScreen() {
             onChangeText={setSearchQuery}
             placeholder="Tìm bé chó, mèo nhận nuôi..."
             placeholderTextColor={colors.textMuted}
+            style={
+              Platform.OS === 'web'
+                ? ({ outlineStyle: 'none', outlineWidth: 0, boxShadow: 'none' } as never)
+                : undefined
+            }
             className="ml-2 flex-1 text-sm text-navy"
           />
           {searchQuery ? (
@@ -157,7 +181,7 @@ export default function ExploreScreen() {
       {/* Categories */}
       <View className="px-4 mb-4">
         <SectionHeader
-          title="Categories"
+          title="Danh mục"
           actionLabel="Đăng tin"
           onAction={() => {
             if (requireAuth('/adoptions/create')) router.push('/adoptions/create');
@@ -185,8 +209,8 @@ export default function ExploreScreen() {
       {/* Adopt Pet Header */}
       <View className="px-4">
         <SectionHeader
-          title="Adopt Pet"
-          actionLabel="View all"
+          title="Nhận nuôi thú cưng"
+          actionLabel="Xem tất cả"
           onAction={() => router.push('/adoptions')}
         />
       </View>
@@ -195,32 +219,27 @@ export default function ExploreScreen() {
 
   return (
     <Screen edges={['top']}>
-      {loading && items.length === 0 ? (
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {renderHeader()}
-          <Loading skeleton columns={2} count={4} />
-        </ScrollView>
-      ) : error && items.length === 0 ? (
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {renderHeader()}
-          <ErrorView message={error} onRetry={reload} />
-        </ScrollView>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => String(item.id)}
-          numColumns={2}
-          columnWrapperStyle={{ justifyContent: 'space-between', paddingHorizontal: 16 }}
-          ListHeaderComponent={renderHeader}
-          renderItem={({ item, index }) => (
-            <AdoptionCard
-              post={item}
-              index={index}
-              variant="grid"
-              onPress={() => router.push(`/adoptions/${item.id}`)}
-            />
-          )}
-          ListEmptyComponent={
+      <FlatList
+        data={items}
+        keyExtractor={(item) => String(item.id)}
+        numColumns={2}
+        columnWrapperStyle={{ justifyContent: 'space-between', paddingHorizontal: 16 }}
+        ListHeaderComponent={renderHeader()}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item, index }) => (
+          <AdoptionCard
+            post={item}
+            index={index}
+            variant="grid"
+            onPress={() => router.push(`/adoptions/${item.id}`)}
+          />
+        )}
+        ListEmptyComponent={
+          loading ? (
+            <Loading skeleton columns={2} count={4} />
+          ) : error ? (
+            <ErrorView message={error} onRetry={reload} />
+          ) : (
             <EmptyState
               title="Chưa có tin nhận nuôi phù hợp"
               subtitle="Thử chọn danh mục khác hoặc đăng tin tìm chủ cho bé thú cưng."
@@ -230,29 +249,29 @@ export default function ExploreScreen() {
                 setSearchQuery('');
               }}
             />
-          }
-          ListFooterComponent={
-            loadingMore ? (
-              <View className="py-4 items-center">
-                <ActivityIndicator size="small" color={colors.primary} />
-              </View>
-            ) : (
-              <View className="h-6" />
-            )
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-            />
-          }
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.4}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
+          )
+        }
+        ListFooterComponent={
+          loadingMore ? (
+            <View className="py-4 items-center">
+              <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+          ) : (
+            <View className="h-6" />
+          )
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        showsVerticalScrollIndicator={false}
+      />
     </Screen>
   );
 }

@@ -25,7 +25,7 @@ export function PetAttributeBadge({
   return (
     <View className={`min-w-[82px] flex-1 items-center justify-center rounded-2xl px-3 py-2.5 ${toneClass}`}>
       <Text className="text-[11px] font-medium text-slate-sub mb-0.5">{label}</Text>
-      <Text className="text-[13px] font-bold text-navy text-center" numberOfLines={1}>
+      <Text className="text-[13px] font-bold text-navy text-center" numberOfLines={2}>
         {value}
       </Text>
     </View>

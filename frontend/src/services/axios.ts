@@ -1,13 +1,67 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 import { ApiError, PickedFile } from '@/types/api';
 
 const TOKEN_STORAGE_KEY = 'petopia_auth_token';
 
-export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === 'android' ? 'http://10.0.2.2:8000/api' : 'http://localhost:8000/api');
+function extractHost(raw?: string | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw
+    .trim()
+    .replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/:\d+$/, '');
+  return cleaned || null;
+}
+
+function resolveApiBaseUrl(): string {
+  const envUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
+  if (envUrl) {
+    return envUrl;
+  }
+
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined' && window.location?.hostname) {
+      const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+      return `${protocol}//${window.location.hostname}:8000/api`;
+    }
+    return 'http://localhost:8000/api';
+  }
+
+  const manifestExtra = (
+    Constants.manifest2 as {
+      extra?: {
+        expoGo?: { debuggerHost?: string };
+        expoClient?: { hostUri?: string };
+      };
+    } | null
+  )?.extra;
+
+  const sourceCodeUrl = (
+    NativeModules as { SourceCode?: { scriptURL?: string } }
+  )?.SourceCode?.scriptURL;
+
+  const candidates = [
+    Constants.expoConfig?.hostUri,
+    manifestExtra?.expoGo?.debuggerHost,
+    manifestExtra?.expoClient?.hostUri,
+    Constants.linkingUri,
+    sourceCodeUrl,
+  ];
+
+  for (const candidate of candidates) {
+    const host = extractHost(candidate);
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `http://${host}:8000/api`;
+    }
+  }
+
+  return Platform.OS === 'android' ? 'http://10.0.2.2:8000/api' : 'http://localhost:8000/api';
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 
 let inMemoryToken: string | null = null;
 let unauthorizedListener: (() => void) | null = null;
@@ -69,6 +123,7 @@ export const api = axios.create({
   timeout: 20000,
   headers: {
     Accept: 'application/json',
+    ...(API_BASE_URL.includes('ngrok') ? { 'ngrok-skip-browser-warning': 'true' } : {}),
   },
 });
 
@@ -109,7 +164,9 @@ api.interceptors.response.use(
     const message =
       responseData?.message ||
       (status === 0
-        ? 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng.'
+        ? __DEV__
+          ? `Không thể kết nối tới máy chủ (${API_BASE_URL}). Vui lòng kiểm tra mạng.`
+          : 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng.'
         : 'Đã xảy ra lỗi khi xử lý yêu cầu.');
 
     const normalized: ApiError = {
@@ -127,9 +184,24 @@ export function appendFileToFormData(
   fieldName: string,
   file: PickedFile
 ): void {
-  if (Platform.OS === 'web' && file.file) {
-    formData.append(fieldName, file.file, file.name);
-    return;
+  if (Platform.OS === 'web') {
+    if (file.file) {
+      formData.append(fieldName, file.file, file.name);
+      return;
+    }
+    if (file.uri.startsWith('data:') && typeof atob === 'function') {
+      const [header, base64Data] = file.uri.split(',');
+      const mimeMatch = header.match(/data:([^;]+)/);
+      const mime = mimeMatch?.[1] || file.type || 'image/jpeg';
+      const byteStr = atob(base64Data || '');
+      const bytes = new Uint8Array(byteStr.length);
+      for (let i = 0; i < byteStr.length; i += 1) {
+        bytes[i] = byteStr.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: mime });
+      formData.append(fieldName, blob, file.name);
+      return;
+    }
   }
 
   formData.append(fieldName, {

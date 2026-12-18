@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { ImagePickerField, TextInput } from '@/components/ui/TextInput';
@@ -28,6 +28,12 @@ export function AdoptionRequestForm({
   const [livingImageFiles, setLivingImageFiles] = useState<PickedFile[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [localErrors, setLocalErrors] = useState<Record<string, string | undefined>>({});
+
+  useEffect(() => {
+    if (defaultPhone) {
+      setContactPhone((prev) => prev || defaultPhone);
+    }
+  }, [defaultPhone]);
 
   const handleSubmit = async () => {
     const errors: Record<string, string | undefined> = {

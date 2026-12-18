@@ -7,7 +7,7 @@ export interface LostPetPayload {
   title: string;
   description: string;
   species: string;
-  breed?: string;
+  breed?: string | null;
   last_seen_address: string;
   latitude?: number | string | null;
   longitude?: number | string | null;
@@ -21,28 +21,36 @@ export interface LostPetPayload {
 
 function buildLostPetFormData(payload: Partial<LostPetPayload>): FormData {
   const formData = new FormData();
-  if (payload.pet_id) formData.append('pet_id', String(payload.pet_id));
+  if (payload.pet_id !== undefined) {
+    formData.append('pet_id', payload.pet_id ? String(payload.pet_id) : '');
+  }
   if (payload.title !== undefined) formData.append('title', payload.title);
   if (payload.description !== undefined) formData.append('description', payload.description);
   if (payload.species !== undefined) formData.append('species', payload.species);
-  if (payload.breed !== undefined) formData.append('breed', payload.breed);
+  if (payload.breed !== undefined) formData.append('breed', payload.breed ?? '');
   if (payload.last_seen_address !== undefined) {
     formData.append('last_seen_address', payload.last_seen_address);
   }
-  if (payload.latitude !== undefined && payload.latitude !== null && payload.latitude !== '') {
-    formData.append('latitude', String(payload.latitude));
+  if (payload.latitude !== undefined) {
+    formData.append('latitude', payload.latitude !== null ? String(payload.latitude) : '');
   }
-  if (payload.longitude !== undefined && payload.longitude !== null && payload.longitude !== '') {
-    formData.append('longitude', String(payload.longitude));
+  if (payload.longitude !== undefined) {
+    formData.append('longitude', payload.longitude !== null ? String(payload.longitude) : '');
   }
   if (payload.lost_date !== undefined) formData.append('lost_date', payload.lost_date);
   if (payload.contact_phone !== undefined) formData.append('contact_phone', payload.contact_phone);
-  if (payload.reward !== undefined && payload.reward !== null && payload.reward !== '') {
-    formData.append('reward', String(payload.reward));
+  if (payload.reward !== undefined) {
+    formData.append('reward', payload.reward !== null ? String(payload.reward) : '');
   }
   if (payload.status !== undefined) formData.append('status', payload.status);
 
-  payload.images?.forEach((url) => formData.append('images[]', url));
+  if (payload.images !== undefined) {
+    if (payload.images.length === 0) {
+      formData.append('images', '');
+    } else {
+      payload.images.forEach((url) => formData.append('images[]', url));
+    }
+  }
   payload.image_files?.forEach((file) => appendFileToFormData(formData, 'image_files[]', file));
 
   return formData;

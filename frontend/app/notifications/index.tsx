@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useCallback, useEffect } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -40,12 +40,16 @@ function getNotificationIcon(type: string): {
   if (type.includes('follow')) {
     return { icon: 'person-add', bg: 'bg-pastel-yellow', color: colors.warmYellow };
   }
+  if (type.includes('store') || type.includes('review')) {
+    return { icon: 'star', bg: 'bg-pastel-yellow', color: colors.warmYellow };
+  }
   return { icon: 'notifications', bg: 'bg-pastel-blue', color: colors.primary };
 }
 
 export default function NotificationsScreen() {
-  const { isAuthenticated, isLoading, refreshUnreadCount, requireAuth } = useAuth();
+  const { isAuthenticated, isLoading, unreadNotifications, refreshUnreadCount, requireAuth } = useAuth();
   const { showToast } = useToast();
+  const hasFocusedRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -61,6 +65,19 @@ export default function NotificationsScreen() {
 
   const { items, setItems, loading, refreshing, loadingMore, error, refresh, reload, loadMore } =
     usePagination<AppNotification>(fetcher, [], { enabled: isAuthenticated });
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (isAuthenticated) {
+        void refresh();
+        void refreshUnreadCount();
+      }
+    }, [isAuthenticated, refresh, refreshUnreadCount])
+  );
 
   const handleMarkAllRead = async () => {
     try {
@@ -87,6 +104,8 @@ export default function NotificationsScreen() {
     const data = item.data ?? {};
     if (data.post_id) {
       router.push(`/community/${data.post_id}`);
+    } else if (item.type === 'adoption_request' && data.adoption_post_id) {
+      router.push(`/adoptions/${data.adoption_post_id}/requests`);
     } else if (data.adoption_post_id) {
       router.push(`/adoptions/${data.adoption_post_id}`);
     } else if (data.store_id) {
@@ -107,11 +126,11 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top', 'bottom']}>
       <Header
         title="Thông báo"
         right={
-          items.some((i) => !i.read_at) ? (
+          unreadNotifications > 0 || items.some((i) => !i.read_at) ? (
             <Pressable onPress={handleMarkAllRead} className="px-2 py-1">
               <Text className="text-xs font-bold text-warm-yellow">Đọc tất cả</Text>
             </Pressable>
@@ -162,7 +181,10 @@ export default function NotificationsScreen() {
                 </View>
 
                 <Pressable
-                  onPress={() => handleDelete(item.id)}
+                  onPress={(e) => {
+                    e?.stopPropagation?.();
+                    void handleDelete(item.id);
+                  }}
                   className="h-8 w-8 items-center justify-center rounded-full"
                   hitSlop={8}
                 >

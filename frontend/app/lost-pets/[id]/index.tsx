@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { ErrorView } from '@/components/feedback/Error';
 import { Loading } from '@/components/feedback/Loading';
 import { useToast } from '@/components/feedback/Toast';
@@ -16,7 +16,7 @@ import { lostPetService } from '@/services/lostPet.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { LostPetReport } from '@/types/models';
-import { formatCurrency, formatDateTime } from '@/utils/format';
+import { confirmAction, formatCurrency, formatDateTime } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function LostPetDetailScreen() {
@@ -27,6 +27,7 @@ export default function LostPetDetailScreen() {
   const [report, setReport] = useState<LostPetReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const hasFocusedRef = useRef(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -44,6 +45,16 @@ export default function LostPetDetailScreen() {
   useEffect(() => {
     if (id) void loadData();
   }, [id, loadData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (id) void loadData();
+    }, [id, loadData])
+  );
 
   const isOwner = Boolean(user && report && user.id === report.user_id);
 
@@ -71,22 +82,19 @@ export default function LostPetDetailScreen() {
 
   const handleDelete = () => {
     if (!report) return;
-    Alert.alert('Xóa tin báo', 'Bạn chắc chắn muốn xóa tin báo thất lạc này?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await lostPetService.deleteLostPet(report.id);
-            showToast('Đã xóa tin báo.');
-            router.back();
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa tin báo', 'Bạn chắc chắn muốn xóa tin báo thất lạc này?', async () => {
+      try {
+        await lostPetService.deleteLostPet(report.id);
+        showToast('Đã xóa tin báo.');
+        if (router.canGoBack()) {
+          router.back();
+        } else {
+          router.replace('/(tabs)/lost-pets');
+        }
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   if (loading) {
@@ -117,27 +125,29 @@ export default function LostPetDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
         <View className="relative">
           <PetGallery images={gallery} height={290} />
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/lost-pets'))}
-            style={shadows.floating}
-            className="absolute left-4 top-4 h-10 w-10 items-center justify-center rounded-full bg-white/95"
-          >
-            <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-          </Pressable>
-
-          {!isOwner && (
+          <View className="absolute left-4 right-4 top-4 flex-row items-center justify-between">
             <Pressable
-              onPress={() => {
-                if (requireAuth(`/reports/create?target_type=lost_pet_report&target_id=${report.id}`)) {
-                  router.push(`/reports/create?target_type=lost_pet_report&target_id=${report.id}`);
-                }
-              }}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/lost-pets'))}
               style={shadows.floating}
-              className="absolute right-4 top-4 h-10 w-10 items-center justify-center rounded-full bg-white/95"
+              className="h-10 w-10 items-center justify-center rounded-full bg-white/95"
             >
-              <Ionicons name="flag-outline" size={18} color={colors.heart} />
+              <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
             </Pressable>
-          )}
+
+            {!isOwner && (
+              <Pressable
+                onPress={() => {
+                  if (requireAuth(`/reports/create?target_type=lost_pet_report&target_id=${report.id}`)) {
+                    router.push(`/reports/create?target_type=lost_pet_report&target_id=${report.id}`);
+                  }
+                }}
+                style={shadows.floating}
+                className="h-10 w-10 items-center justify-center rounded-full bg-white/95"
+              >
+                <Ionicons name="flag-outline" size={18} color={colors.heart} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         <View className="px-4 -mt-8 pb-8">

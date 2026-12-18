@@ -11,6 +11,8 @@ class PetStoreImage extends Model
     
     protected $table = 'pet_store_images';
 
+    public const UPDATED_AT = null;
+
     protected $fillable = ['pet_store_id', 'image_url', 'caption', 'sort_order'];
 
     public function store() { return $this->belongsTo(PetStore::class, 'pet_store_id'); }

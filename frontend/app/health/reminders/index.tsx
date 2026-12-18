@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -25,7 +24,7 @@ import { healthService } from '@/services/health.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { HealthReminder } from '@/types/models';
-import { formatDateTime, getReminderTypeLabel, getRepeatTypeLabel } from '@/utils/format';
+import { confirmAction, formatDateTime, getReminderTypeLabel, getRepeatTypeLabel } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 const REMINDER_STATUS_FILTERS = [
@@ -38,6 +37,7 @@ export default function HealthRemindersScreen() {
   const { isAuthenticated, isLoading, requireAuth } = useAuth();
   const { showToast } = useToast();
   const [statusFilter, setStatusFilter] = useState('');
+  const hasFocusedRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -60,6 +60,10 @@ export default function HealthRemindersScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
       if (isAuthenticated) void refresh();
     }, [isAuthenticated, refresh])
   );
@@ -68,7 +72,11 @@ export default function HealthRemindersScreen() {
     const nextStatus = reminder.status === 'completed' ? 'pending' : 'completed';
     try {
       const updated = await healthService.updateReminderStatus(reminder.id, nextStatus);
-      setItems((prev) => prev.map((r) => (r.id === reminder.id ? { ...r, status: updated.status } : r)));
+      setItems((prev) =>
+        statusFilter && updated.status !== statusFilter
+          ? prev.filter((r) => r.id !== reminder.id)
+          : prev.map((r) => (r.id === reminder.id ? { ...r, status: updated.status } : r))
+      );
       showToast(nextStatus === 'completed' ? 'Đã hoàn tất lịch nhắc!' : 'Đã mở lại lịch nhắc.');
     } catch (err) {
       showToast(extractApiError(err).message, 'error');
@@ -76,41 +84,41 @@ export default function HealthRemindersScreen() {
   };
 
   const handleDelete = (id: number) => {
-    Alert.alert('Xóa lịch nhắc', 'Bạn chắc chắn muốn xóa lịch nhắc này?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await healthService.deleteReminder(id);
-            setItems((prev) => prev.filter((r) => r.id !== id));
-            showToast('Đã xóa lịch nhắc.');
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa lịch nhắc', 'Bạn chắc chắn muốn xóa lịch nhắc này?', async () => {
+      try {
+        await healthService.deleteReminder(id);
+        setItems((prev) => prev.filter((r) => r.id !== id));
+        showToast('Đã xóa lịch nhắc.');
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   const renderFilters = () => (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4 pb-3">
-      <View className="flex-row items-center gap-2">
-        {REMINDER_STATUS_FILTERS.map((f) => (
-          <Chip
-            key={f.value || 'all'}
-            label={f.label}
-            selected={statusFilter === f.value}
-            onPress={() => setStatusFilter(f.value)}
-          />
-        ))}
-      </View>
-    </ScrollView>
+    <View className="pt-2 pb-3">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+      >
+        <View className="flex-row items-center gap-2">
+          {REMINDER_STATUS_FILTERS.map((f) => (
+            <Chip
+              key={f.value || 'all'}
+              label={f.label}
+              selected={statusFilter === f.value}
+              onPress={() => setStatusFilter(f.value)}
+            />
+          ))}
+        </View>
+      </ScrollView>
+    </View>
   );
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top', 'bottom']}>
       <Header
         title="Nhắc lịch chăm sóc"
         right={

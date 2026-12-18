@@ -5,6 +5,12 @@
 @section('subheader', $selectedPost ? 'Đang xem bình luận của bài viết #' . $selectedPost->id : 'Chọn một bài viết để xem và kiểm duyệt toàn bộ bình luận bên trong')
 
 @section('content')
+@if($isTrash)
+    @include('admin.partials.trash', ['trashItems' => $comments, 'restoreRoute' => 'admin.comments.restore', 'forceRoute' => 'admin.comments.force-delete', 'activeUrl' => route('admin.comments.index')])
+@else
+<div class="flex justify-end mb-4">
+    <a href="{{ route('admin.comments.trash') }}" class="px-3.5 py-2 rounded-xl border border-line text-xs font-semibold text-stone-600 hover:bg-slate-50">🗑 Thùng rác</a>
+</div>
 @if($selectedPost)
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <a href="{{ route('admin.comments.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface border border-line text-xs font-semibold text-ink hover:bg-canvas">
@@ -146,5 +152,6 @@
         </div>
         @include('admin.partials.pagination', ['paginator' => $comments])
     </div>
+@endif
 @endif
 @endsection

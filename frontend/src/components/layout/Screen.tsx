@@ -28,7 +28,7 @@ export function Screen({
   refreshing = false,
   onRefresh,
   keyboardAware = false,
-  edges = ['top'],
+  edges = ['top', 'bottom'],
   className = '',
   contentClassName = '',
 }: ScreenProps) {

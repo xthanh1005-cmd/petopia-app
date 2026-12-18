@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,6 +19,7 @@ import { Screen } from '@/components/layout/Screen';
 import { LostPetCard } from '@/components/lostPets/LostPetCard';
 import { Chip } from '@/components/ui/Chip';
 import { useAuth } from '@/hooks/useAuth';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { usePagination } from '@/hooks/usePagination';
 import { lostPetService } from '@/services/lostPet.service';
 import { colors } from '@/theme/colors';
@@ -36,6 +38,8 @@ export default function LostPetsTabScreen() {
   const [status, setStatus] = useState('');
   const [species, setSpecies] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(searchQuery, 300);
+  const hasFocusedRef = useRef(false);
 
   const fetcher = useCallback(
     (page: number, perPage: number) =>
@@ -44,20 +48,32 @@ export default function LostPetsTabScreen() {
         per_page: perPage,
         status: status || undefined,
         species: species || undefined,
-        q: searchQuery.trim() || undefined,
+        q: debouncedQuery.trim() || undefined,
       }),
-    [status, species, searchQuery]
+    [status, species, debouncedQuery]
   );
 
   const { items, loading, refreshing, loadingMore, error, refresh, reload, loadMore } =
-    usePagination<LostPetReport>(fetcher, [status, species, searchQuery]);
+    usePagination<LostPetReport>(fetcher, [status, species, debouncedQuery]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      void refresh();
+    }, [refresh])
+  );
 
   const renderHeader = () => (
     <View className="px-4 pt-2 pb-3">
       <View className="flex-row items-center justify-between mb-3">
         <View className="flex-1 mr-2">
           <Text className="text-2xl font-extrabold text-navy">Thú cưng thất lạc</Text>
-          <Text className="text-xs text-slate-sub">Hỗ trợ cộng đồng tìm lại bé đi lạc</Text>
+          <Text className="text-xs text-slate-sub">
+            Hỗ trợ cộng đồng tìm lại bé đi lạc
+          </Text>
         </View>
         <Pressable
           onPress={() => {
@@ -77,8 +93,18 @@ export default function LostPetsTabScreen() {
           onChangeText={setSearchQuery}
           placeholder="Tìm theo tên giống, khu vực..."
           placeholderTextColor={colors.textMuted}
+          style={
+            Platform.OS === 'web'
+              ? ({ outlineStyle: 'none', outlineWidth: 0, boxShadow: 'none' } as never)
+              : undefined
+          }
           className="ml-2 flex-1 text-sm text-navy"
         />
+        {searchQuery ? (
+          <Pressable onPress={() => setSearchQuery('')}>
+            <Ionicons name="close-circle" size={17} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2.5">
@@ -112,57 +138,52 @@ export default function LostPetsTabScreen() {
 
   return (
     <Screen edges={['top']}>
-      {loading && items.length === 0 ? (
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {renderHeader()}
-          <Loading skeleton count={4} />
-        </ScrollView>
-      ) : error && items.length === 0 ? (
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {renderHeader()}
-          <ErrorView message={error} onRetry={reload} />
-        </ScrollView>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => String(item.id)}
-          ListHeaderComponent={renderHeader}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          renderItem={({ item }) => (
-            <View className="px-4">
-              <LostPetCard
-                report={item}
-                onPress={() => router.push(`/lost-pets/${item.id}`)}
-              />
-            </View>
-          )}
-          ListEmptyComponent={
+      <FlatList
+        data={items}
+        keyExtractor={(item) => String(item.id)}
+        ListHeaderComponent={renderHeader()}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 24 }}
+        renderItem={({ item }) => (
+          <View className="px-4">
+            <LostPetCard
+              report={item}
+              onPress={() => router.push(`/lost-pets/${item.id}`)}
+            />
+          </View>
+        )}
+        ListEmptyComponent={
+          loading ? (
+            <Loading skeleton count={4} />
+          ) : error ? (
+            <ErrorView message={error} onRetry={reload} />
+          ) : (
             <EmptyState
               icon="search-outline"
               title="Không có tin báo thất lạc"
               subtitle="Thử bỏ bộ lọc hoặc đăng tin mới nếu bạn đang tìm thú cưng."
             />
-          }
-          ListFooterComponent={
-            loadingMore ? (
-              <View className="py-4 items-center">
-                <ActivityIndicator size="small" color={colors.primary} />
-              </View>
-            ) : undefined
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-            />
-          }
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.4}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
+          )
+        }
+        ListFooterComponent={
+          loadingMore ? (
+            <View className="py-4 items-center">
+              <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+          ) : undefined
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        showsVerticalScrollIndicator={false}
+      />
     </Screen>
   );
 }

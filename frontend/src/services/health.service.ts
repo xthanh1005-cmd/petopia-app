@@ -10,12 +10,12 @@ import {
 export interface HealthRecordPayload {
   record_type: string;
   title: string;
-  description?: string;
-  clinic_name?: string;
+  description?: string | null;
+  clinic_name?: string | null;
   record_date: string;
-  next_due_date?: string;
+  next_due_date?: string | null;
   attachment?: PickedFile | null;
-  attachment_url?: string;
+  attachment_url?: string | null;
 }
 
 export interface HealthReminderPayload {
@@ -24,7 +24,7 @@ export interface HealthReminderPayload {
   reminder_type: string;
   reminder_date: string;
   repeat_type?: ReminderRepeatType;
-  note?: string;
+  note?: string | null;
   status?: ReminderStatus;
 }
 
@@ -32,10 +32,10 @@ function buildHealthRecordFormData(payload: Partial<HealthRecordPayload>): FormD
   const formData = new FormData();
   if (payload.record_type !== undefined) formData.append('record_type', payload.record_type);
   if (payload.title !== undefined) formData.append('title', payload.title);
-  if (payload.description !== undefined) formData.append('description', payload.description);
-  if (payload.clinic_name !== undefined) formData.append('clinic_name', payload.clinic_name);
+  if (payload.description !== undefined) formData.append('description', payload.description ?? '');
+  if (payload.clinic_name !== undefined) formData.append('clinic_name', payload.clinic_name ?? '');
   if (payload.record_date !== undefined) formData.append('record_date', payload.record_date);
-  if (payload.next_due_date !== undefined) formData.append('next_due_date', payload.next_due_date);
+  if (payload.next_due_date !== undefined) formData.append('next_due_date', payload.next_due_date ?? '');
   if (payload.attachment_url) formData.append('attachment_url', payload.attachment_url);
   if (payload.attachment) appendFileToFormData(formData, 'attachment', payload.attachment);
   return formData;

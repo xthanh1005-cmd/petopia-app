@@ -1,5 +1,34 @@
+import { Alert, Platform } from 'react-native';
+import { API_BASE_URL } from '@/services/axios';
 import { colors } from '@/theme/colors';
 import { ReportTargetType } from '@/types/models';
+
+export function confirmAction(
+  title: string,
+  message: string,
+  onConfirm: () => void | Promise<void>,
+  confirmLabel = 'Xác nhận',
+  destructive = true
+): void {
+  if (Platform.OS === 'web') {
+    const ok = typeof window !== 'undefined' ? window.confirm(`${title}\n\n${message}`) : true;
+    if (ok) {
+      void onConfirm();
+    }
+    return;
+  }
+
+  Alert.alert(title, message, [
+    { text: 'Hủy', style: 'cancel' },
+    {
+      text: confirmLabel,
+      style: destructive ? 'destructive' : 'default',
+      onPress: () => {
+        void onConfirm();
+      },
+    },
+  ]);
+}
 
 export const SPECIES_OPTIONS = ['Chó', 'Mèo', 'Chim', 'Thỏ', 'Khác'] as const;
 
@@ -172,6 +201,8 @@ export function getStatusMeta(status?: string | null): {
       return { label: 'Đang chờ', bg: colors.yellowLight, text: colors.warning };
     case 'approved':
       return { label: 'Đã duyệt', bg: colors.greenLight, text: colors.success };
+    case 'reviewed':
+      return { label: 'Đã xem xét', bg: colors.blueLight, text: colors.primaryDark };
     case 'adopted':
       return { label: 'Đã nhận nuôi', bg: colors.blueLight, text: colors.primaryDark };
     case 'completed':
@@ -225,10 +256,15 @@ export function getStatusMeta(status?: string | null): {
 
 export function resolveImageUrl(url?: string | null): string | undefined {
   if (!url) return undefined;
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('file://') || url.startsWith('data:')) {
+  if (
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
+    url.startsWith('file://') ||
+    url.startsWith('data:') ||
+    url.startsWith('blob:')
+  ) {
     return url;
   }
-  const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000/api';
-  const origin = apiUrl.replace(/\/api\/?$/, '');
+  const origin = API_BASE_URL.replace(/\/api\/?$/, '');
   return `${origin}/${url.replace(/^\/+/, '')}`;
 }

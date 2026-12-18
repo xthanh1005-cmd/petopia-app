@@ -17,12 +17,20 @@ class AdminCommentController extends Controller
         $postId = $request->get('post_id');
         $search = trim((string) $request->get('q', ''));
         $status = $request->get('status');
+        $isTrash = $request->boolean('trash');
 
         $selectedPost = null;
         $posts = null;
         $comments = null;
 
-        if ($postId || $search !== '' || $status) {
+        if ($isTrash) {
+            $posts = null;
+            $query = Comment::onlyTrashed()->with(['user', 'post.user', 'parent']);
+            if ($postId) $query->where('post_id', $postId);
+            if ($search !== '') $query->where('content', 'like', "%{$search}%");
+            $comments = $query->latest('deleted_at')->paginate(10)->withQueryString();
+            $selectedPost = $postId ? Post::withTrashed()->with(['user', 'category'])->findOrFail($postId) : null;
+        } elseif ($postId || $search !== '' || $status) {
             if ($postId) {
                 $selectedPost = Post::with(['user', 'category'])->findOrFail($postId);
             }
@@ -52,7 +60,27 @@ class AdminCommentController extends Controller
                 ->withQueryString();
         }
 
-        return view('admin.comments.index', compact('posts', 'comments', 'selectedPost'));
+        return view('admin.comments.index', compact('posts', 'comments', 'selectedPost', 'isTrash'));
+    }
+
+    public function trash(Request $request): View
+    {
+        $request->merge(['trash' => '1']);
+        return $this->index($request);
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        Comment::onlyTrashed()->findOrFail($id)->restore();
+        AdminActivityLog::record('Khôi phục bình luận', 'comment', $id, 'Khôi phục từ thùng rác');
+        return redirect()->route('admin.comments.trash')->with('success', "Đã khôi phục bình luận #{$id}.");
+    }
+
+    public function forceDelete(int $id): RedirectResponse
+    {
+        Comment::onlyTrashed()->findOrFail($id)->forceDelete();
+        AdminActivityLog::record('Xóa vĩnh viễn bình luận', 'comment', $id, 'Xóa khỏi thùng rác');
+        return redirect()->route('admin.comments.trash')->with('success', "Đã xóa vĩnh viễn bình luận #{$id}.");
     }
 
     public function updateStatus(Request $request, Comment $comment): RedirectResponse

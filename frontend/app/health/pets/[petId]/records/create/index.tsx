@@ -116,7 +116,7 @@ export default function CreateHealthRecordScreen() {
         label="Phòng khám / Bệnh viện thú y (tùy chọn)"
         value={clinicName}
         onChangeText={setClinicName}
-        placeholder="VD: PetCare Clinic Q1"
+        placeholder="VD: Phòng khám Thú y Quận 1"
         error={getFieldError(apiErrors, 'clinic_name')}
       />
 

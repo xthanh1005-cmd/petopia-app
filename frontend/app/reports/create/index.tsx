@@ -18,9 +18,10 @@ export default function CreateReportScreen() {
   const { isAuthenticated, isLoading, requireAuth } = useAuth();
   const { showToast } = useToast();
 
-  const [targetType, setTargetType] = useState<ReportTargetType>(
-    (params.target_type as ReportTargetType) || 'post'
-  );
+  const validTargetType = REPORT_TARGET_TYPES.some((t) => t.value === params.target_type)
+    ? (params.target_type as ReportTargetType)
+    : 'post';
+  const [targetType, setTargetType] = useState<ReportTargetType>(validTargetType);
   const [targetId, setTargetId] = useState(params.target_id ? String(params.target_id) : '');
   const [reason, setReason] = useState<string>(REPORT_REASONS[0]);
   const [description, setDescription] = useState('');
@@ -29,10 +30,23 @@ export default function CreateReportScreen() {
   const [localErrors, setLocalErrors] = useState<Record<string, string | undefined>>({});
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      requireAuth('/reports/create');
+    if (params.target_type && REPORT_TARGET_TYPES.some((t) => t.value === params.target_type)) {
+      setTargetType(params.target_type as ReportTargetType);
     }
-  }, [isAuthenticated, isLoading, requireAuth]);
+    if (params.target_id) {
+      setTargetId(String(params.target_id));
+    }
+  }, [params.target_type, params.target_id]);
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      const qs = new URLSearchParams();
+      if (params.target_type) qs.set('target_type', params.target_type);
+      if (params.target_id) qs.set('target_id', String(params.target_id));
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      requireAuth(`/reports/create${suffix}`);
+    }
+  }, [isAuthenticated, isLoading, params.target_id, params.target_type, requireAuth]);
 
   const handleSubmit = async () => {
     const parsedId = Number(targetId);

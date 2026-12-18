@@ -28,7 +28,9 @@ export function ServiceRow({
   const toVal = Number(service.price_to ?? 0);
   const priceText =
     toVal > fromVal
-      ? `${formatCurrency(fromVal)} - ${formatCurrency(toVal)}`
+      ? fromVal > 0
+        ? `${formatCurrency(fromVal)} - ${formatCurrency(toVal)}`
+        : `Đến ${formatCurrency(toVal)}`
       : fromVal > 0
         ? formatCurrency(fromVal)
         : 'Liên hệ';
@@ -112,20 +114,40 @@ export function ServiceForm({
   );
   const [status, setStatus] = useState<ServiceStatus>(initialValues?.status ?? 'active');
   const [submitting, setSubmitting] = useState(false);
-  const [localError, setLocalError] = useState<string | undefined>();
+  const [localErrors, setLocalErrors] = useState<Record<string, string | undefined>>({});
+
+  const parsePrice = (raw: string): number | null => {
+    const cleaned = raw.replace(/[.,\sđ₫]/gi, '').trim();
+    if (!cleaned) return 0;
+    if (!/^\d+$/.test(cleaned)) return null;
+    const num = Number(cleaned);
+    return Number.isFinite(num) && num >= 0 ? num : null;
+  };
 
   const handleSubmit = async () => {
-    const err = validateRequired(serviceName, 'tên dịch vụ');
-    setLocalError(err);
-    if (err) return;
+    const parsedFrom = parsePrice(priceFrom);
+    const parsedTo = priceTo.trim() ? parsePrice(priceTo) : parsedFrom;
+
+    const errors: Record<string, string | undefined> = {
+      service_name: validateRequired(serviceName, 'tên dịch vụ'),
+      price_from: parsedFrom === null ? 'Giá từ phải là số không âm hợp lệ.' : undefined,
+      price_to:
+        parsedTo === null
+          ? 'Giá đến phải là số không âm hợp lệ.'
+          : parsedFrom !== null && parsedTo < parsedFrom
+            ? 'Giá đến phải lớn hơn hoặc bằng giá từ.'
+            : undefined,
+    };
+    setLocalErrors(errors);
+    if (Object.values(errors).some(Boolean) || parsedFrom === null || parsedTo === null) return;
 
     setSubmitting(true);
     try {
       await onSubmit({
         service_name: serviceName.trim(),
         description: description.trim() || undefined,
-        price_from: priceFrom.trim() ? Number(priceFrom) : 0,
-        price_to: priceTo.trim() ? Number(priceTo) : priceFrom.trim() ? Number(priceFrom) : 0,
+        price_from: parsedFrom,
+        price_to: parsedTo,
         status,
       });
     } finally {
@@ -141,7 +163,7 @@ export function ServiceForm({
         value={serviceName}
         onChangeText={setServiceName}
         placeholder="VD: Tắm gội & cắt tỉa lông trọn gói"
-        error={getFieldError(apiErrors, 'service_name', localError)}
+        error={getFieldError(apiErrors, 'service_name', localErrors.service_name)}
       />
 
       <TextInput
@@ -161,7 +183,7 @@ export function ServiceForm({
             onChangeText={setPriceFrom}
             keyboardType="numeric"
             placeholder="150000"
-            error={getFieldError(apiErrors, 'price_from')}
+            error={getFieldError(apiErrors, 'price_from', localErrors.price_from)}
           />
         </View>
         <View className="flex-1">
@@ -171,7 +193,7 @@ export function ServiceForm({
             onChangeText={setPriceTo}
             keyboardType="numeric"
             placeholder="350000"
-            error={getFieldError(apiErrors, 'price_to')}
+            error={getFieldError(apiErrors, 'price_to', localErrors.price_to)}
           />
         </View>
       </View>

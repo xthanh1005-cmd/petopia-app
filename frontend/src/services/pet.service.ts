@@ -5,13 +5,13 @@ import { Pet, PetGender, PetImage, PetStatus } from '@/types/models';
 export interface PetPayload {
   name: string;
   species: string;
-  breed?: string;
+  breed?: string | null;
   gender?: PetGender;
-  date_of_birth?: string;
-  weight?: number | string;
-  height?: number | string;
-  color?: string;
-  description?: string;
+  date_of_birth?: string | null;
+  weight?: number | string | null;
+  height?: number | string | null;
+  color?: string | null;
+  description?: string | null;
   status?: PetStatus;
   avatar?: string | PickedFile | null;
   image_files?: PickedFile[];
@@ -21,17 +21,17 @@ function buildPetFormData(payload: Partial<PetPayload>): FormData {
   const formData = new FormData();
   if (payload.name !== undefined) formData.append('name', payload.name);
   if (payload.species !== undefined) formData.append('species', payload.species);
-  if (payload.breed !== undefined) formData.append('breed', payload.breed);
+  if (payload.breed !== undefined) formData.append('breed', payload.breed ?? '');
   if (payload.gender !== undefined) formData.append('gender', payload.gender);
-  if (payload.date_of_birth !== undefined) formData.append('date_of_birth', payload.date_of_birth);
-  if (payload.weight !== undefined && payload.weight !== '') {
-    formData.append('weight', String(payload.weight));
+  if (payload.date_of_birth !== undefined) formData.append('date_of_birth', payload.date_of_birth ?? '');
+  if (payload.weight !== undefined) {
+    formData.append('weight', payload.weight !== null ? String(payload.weight) : '');
   }
-  if (payload.height !== undefined && payload.height !== '') {
-    formData.append('height', String(payload.height));
+  if (payload.height !== undefined) {
+    formData.append('height', payload.height !== null ? String(payload.height) : '');
   }
-  if (payload.color !== undefined) formData.append('color', payload.color);
-  if (payload.description !== undefined) formData.append('description', payload.description);
+  if (payload.color !== undefined) formData.append('color', payload.color ?? '');
+  if (payload.description !== undefined) formData.append('description', payload.description ?? '');
   if (payload.status !== undefined) formData.append('status', payload.status);
 
   if (payload.avatar && typeof payload.avatar !== 'string') {

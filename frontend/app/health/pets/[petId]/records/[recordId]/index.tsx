@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Linking, Pressable, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, Linking, Pressable, Text, View } from 'react-native';
 import { ErrorView } from '@/components/feedback/Error';
 import { Loading } from '@/components/feedback/Loading';
 import { useToast } from '@/components/feedback/Toast';
@@ -13,7 +13,7 @@ import { healthService } from '@/services/health.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { PetHealthRecord } from '@/types/models';
-import { formatDate, getRecordTypeLabel, resolveImageUrl } from '@/utils/format';
+import { confirmAction, formatDate, getRecordTypeLabel, resolveImageUrl } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function HealthRecordDetailScreen() {
@@ -24,6 +24,7 @@ export default function HealthRecordDetailScreen() {
   const [record, setRecord] = useState<PetHealthRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const hasFocusedRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -48,23 +49,26 @@ export default function HealthRecordDetailScreen() {
     if (recordId && isAuthenticated) void loadData();
   }, [recordId, isAuthenticated, loadData]);
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (recordId && isAuthenticated) void loadData();
+    }, [recordId, isAuthenticated, loadData])
+  );
+
   const handleDelete = () => {
-    Alert.alert('Xóa hồ sơ sức khỏe', 'Bạn chắc chắn muốn xóa hồ sơ này?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await healthService.deleteRecord(recordId);
-            showToast('Đã xóa hồ sơ sức khỏe.');
-            router.replace(`/health/pets/${petId}/records`);
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa hồ sơ sức khỏe', 'Bạn chắc chắn muốn xóa hồ sơ này?', async () => {
+      try {
+        await healthService.deleteRecord(recordId);
+        showToast('Đã xóa hồ sơ sức khỏe.');
+        router.replace(`/health/pets/${petId}/records`);
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   return (

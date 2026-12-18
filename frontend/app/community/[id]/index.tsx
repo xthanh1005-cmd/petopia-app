@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -25,6 +24,7 @@ import { usePagination } from '@/hooks/usePagination';
 import { postService } from '@/services/post.service';
 import { colors } from '@/theme/colors';
 import { Comment, Post } from '@/types/models';
+import { confirmAction } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function PostDetailScreen() {
@@ -38,6 +38,7 @@ export default function PostDetailScreen() {
   const [commentText, setCommentText] = useState('');
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [sendingComment, setSendingComment] = useState(false);
+  const hasFocusedRef = useRef(false);
 
   const loadPost = useCallback(async () => {
     setLoadingPost(true);
@@ -55,6 +56,16 @@ export default function PostDetailScreen() {
   useEffect(() => {
     if (id) void loadPost();
   }, [id, loadPost]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (id) void loadPost();
+    }, [id, loadPost])
+  );
 
   const commentFetcher = useCallback(
     (page: number, perPage: number) => postService.getComments(id, { page, per_page: perPage }),
@@ -84,22 +95,19 @@ export default function PostDetailScreen() {
 
   const handleDeletePost = () => {
     if (!post) return;
-    Alert.alert('Xóa bài viết', 'Bạn chắc chắn muốn xóa bài viết này?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await postService.deletePost(post.id);
-            showToast('Đã xóa bài viết.');
-            router.back();
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa bài viết', 'Bạn chắc chắn muốn xóa bài viết này?', async () => {
+      try {
+        await postService.deletePost(post.id);
+        showToast('Đã xóa bài viết.');
+        if (router.canGoBack()) {
+          router.back();
+        } else {
+          router.replace('/(tabs)/community');
+        }
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   const handleSendComment = async () => {
@@ -124,22 +132,15 @@ export default function PostDetailScreen() {
   };
 
   const handleDeleteComment = (comment: Comment) => {
-    Alert.alert('Xóa bình luận', 'Bạn muốn xóa bình luận này?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await postService.deleteComment(comment.id);
-            await Promise.all([reloadComments(), loadPost()]);
-            showToast('Đã xóa bình luận.');
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa bình luận', 'Bạn muốn xóa bình luận này?', async () => {
+      try {
+        await postService.deleteComment(comment.id);
+        await Promise.all([reloadComments(), loadPost()]);
+        showToast('Đã xóa bình luận.');
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   return (
@@ -239,6 +240,11 @@ export default function PostDetailScreen() {
                   onChangeText={setCommentText}
                   placeholder={replyTo ? 'Viết phản hồi...' : 'Viết bình luận của bạn...'}
                   placeholderTextColor={colors.textMuted}
+                  style={
+                    Platform.OS === 'web'
+                      ? ({ outlineStyle: 'none', outlineWidth: 0, boxShadow: 'none' } as never)
+                      : undefined
+                  }
                   className="flex-1 rounded-full border border-slate-200 bg-surface px-4 py-2.5 text-sm text-navy"
                 />
                 <Pressable

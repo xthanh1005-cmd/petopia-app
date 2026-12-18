@@ -152,12 +152,12 @@ export function StoreForm({
         province_code: provinceCode.trim(),
         district_code: districtCode.trim(),
         ward_code: wardCode.trim(),
-        email: email.trim() || undefined,
-        website: website.trim() || undefined,
-        opening_hours: openingHours.trim() || undefined,
-        latitude: latitude.trim() || undefined,
-        longitude: longitude.trim() || undefined,
-        description: description.trim() || undefined,
+        email: email.trim() || (isEdit ? null : undefined),
+        website: website.trim() || (isEdit ? null : undefined),
+        opening_hours: openingHours.trim() || (isEdit ? null : undefined),
+        latitude: latitude.trim() || (isEdit ? null : undefined),
+        longitude: longitude.trim() || (isEdit ? null : undefined),
+        description: description.trim() || (isEdit ? null : undefined),
         image_files: !isEdit && imageFiles.length > 0 ? imageFiles : undefined,
       });
     } finally {
@@ -182,7 +182,7 @@ export function StoreForm({
         required
         value={name}
         onChangeText={setName}
-        placeholder="VD: Paws & Claws Pet Spa"
+        placeholder="VD: Cửa hàng Thú cưng Hạnh Phúc"
         error={getFieldError(apiErrors, 'name', localErrors.name)}
       />
 
@@ -271,16 +271,16 @@ export function StoreForm({
         onChangeText={setEmail}
         keyboardType="email-address"
         autoCapitalize="none"
-        placeholder="contact@petshop.vn"
+        placeholder="lienhe@petopia.vn"
         error={getFieldError(apiErrors, 'email')}
       />
 
       <TextInput
-        label="Website (tùy chọn)"
+        label="Trang web (tùy chọn)"
         value={website}
         onChangeText={setWebsite}
         autoCapitalize="none"
-        placeholder="https://petshop.vn"
+        placeholder="https://petopia.vn"
         error={getFieldError(apiErrors, 'website')}
       />
 

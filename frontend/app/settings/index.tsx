@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useToast } from '@/components/feedback/Toast';
 import { Header } from '@/components/layout/Header';
 import { Screen } from '@/components/layout/Screen';
@@ -12,6 +12,7 @@ import { authService } from '@/services/auth.service';
 import { API_BASE_URL } from '@/services/axios';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
+import { confirmAction } from '@/utils/format';
 import { extractApiError, getFieldError, validateRequired } from '@/utils/validation';
 
 export default function SettingsScreen() {
@@ -67,18 +68,17 @@ export default function SettingsScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert('Đăng xuất', 'Bạn chắc chắn muốn đăng xuất khỏi tài khoản?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Đăng xuất',
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
-          showToast('Đã đăng xuất.');
-          router.replace('/(auth)/login');
-        },
+    confirmAction(
+      'Đăng xuất',
+      'Bạn chắc chắn muốn đăng xuất khỏi tài khoản?',
+      async () => {
+        await logout();
+        showToast('Đã đăng xuất.');
+        router.replace('/(auth)/login');
       },
-    ]);
+      'Đăng xuất',
+      true
+    );
   };
 
   const rows: {

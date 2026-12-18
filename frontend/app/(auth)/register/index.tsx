@@ -226,9 +226,9 @@ export default function RegisterScreen() {
         <Button title="Đăng ký" onPress={handleRegister} loading={submitting} size="lg" />
       </View>
 
-      <View className="mt-5 mb-4 flex-row items-center justify-center gap-1.5">
+      <View className="mt-5 mb-4 flex-row flex-wrap items-center justify-center gap-1.5">
         <Text className="text-sm text-slate-sub">Đã có tài khoản?</Text>
-        <Pressable onPress={() => router.replace('/(auth)/login')}>
+        <Pressable onPress={() => router.replace('/(auth)/login')} className="px-1 py-0.5">
           <Text className="text-sm font-bold text-brand">Đăng nhập</Text>
         </Pressable>
       </View>

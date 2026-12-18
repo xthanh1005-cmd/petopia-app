@@ -5,6 +5,12 @@
 @section('subheader', 'Kiểm duyệt hiển thị, ẩn hoặc xóa mềm bài viết vi phạm (không sửa nội dung của tác giả)')
 
 @section('content')
+@if($isTrash)
+    @include('admin.partials.trash', ['trashItems' => $posts, 'restoreRoute' => 'admin.posts.restore', 'forceRoute' => 'admin.posts.force-delete', 'activeUrl' => route('admin.posts.index')])
+@else
+<div class="flex justify-end mb-4">
+    <a href="{{ route('admin.posts.trash') }}" class="px-3.5 py-2 rounded-xl border border-line text-xs font-semibold text-stone-600 hover:bg-slate-50">🗑 Thùng rác</a>
+</div>
 <div class="bg-surface border border-line rounded-2xl p-4 mb-5">
     <form method="GET" action="{{ route('admin.posts.index') }}" class="flex flex-wrap items-center gap-3">
         <input type="search" name="q" value="{{ request('q') }}" oninput="debouncedFilterSubmit(this.form)" placeholder="Tìm nội dung bài viết..."
@@ -86,4 +92,5 @@
         @include('admin.partials.pagination', ['paginator' => $posts])
     </div>
 </div>
+@endif
 @endsection

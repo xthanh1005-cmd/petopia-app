@@ -21,11 +21,11 @@ export interface RegisterPayload {
 
 export interface UpdateProfilePayload {
   full_name?: string;
-  phone?: string;
-  date_of_birth?: string;
+  phone?: string | null;
+  date_of_birth?: string | null;
   gender?: Gender;
-  address?: string;
-  avatar?: PickedFile | string;
+  address?: string | null;
+  avatar?: PickedFile | string | null;
 }
 
 export interface ChangePasswordPayload {
@@ -68,10 +68,10 @@ export const authService = {
     if (payload.avatar && typeof payload.avatar !== 'string') {
       const formData = new FormData();
       if (payload.full_name !== undefined) formData.append('full_name', payload.full_name);
-      if (payload.phone !== undefined) formData.append('phone', payload.phone);
-      if (payload.date_of_birth !== undefined) formData.append('date_of_birth', payload.date_of_birth);
+      if (payload.phone !== undefined) formData.append('phone', payload.phone ?? '');
+      if (payload.date_of_birth !== undefined) formData.append('date_of_birth', payload.date_of_birth ?? '');
       if (payload.gender !== undefined) formData.append('gender', payload.gender);
-      if (payload.address !== undefined) formData.append('address', payload.address);
+      if (payload.address !== undefined) formData.append('address', payload.address ?? '');
       appendFileToFormData(formData, 'avatar', payload.avatar);
       const data = await postMultipartUpdate<ApiResponse<User>>('/auth/profile', formData);
       return data.data;

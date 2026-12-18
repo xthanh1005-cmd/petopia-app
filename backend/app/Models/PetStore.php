@@ -21,7 +21,7 @@ class PetStore extends Model
 
     public function approver() { return $this->belongsTo(User::class, 'approved_by'); }
 
-    public function images() { return $this->hasMany(PetStoreImage::class); }
+    public function images() { return $this->hasMany(PetStoreImage::class)->orderBy('sort_order')->orderBy('id'); }
 
     public function services() { return $this->hasMany(PetStoreService::class); }
 

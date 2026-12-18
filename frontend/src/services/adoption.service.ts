@@ -13,11 +13,11 @@ export interface AdoptionPostPayload {
   title: string;
   description: string;
   species: string;
-  breed?: string;
-  age_description?: string;
+  breed?: string | null;
+  age_description?: string | null;
   gender?: PetGender;
-  health_status?: string;
-  adoption_conditions?: string;
+  health_status?: string | null;
+  adoption_conditions?: string | null;
   contact_phone: string;
   status?: AdoptionStatus;
   images?: string[];
@@ -35,21 +35,31 @@ export interface AdoptionRequestPayload {
 
 function buildAdoptionFormData(payload: Partial<AdoptionPostPayload>): FormData {
   const formData = new FormData();
-  if (payload.pet_id) formData.append('pet_id', String(payload.pet_id));
+  if (payload.pet_id !== undefined) {
+    formData.append('pet_id', payload.pet_id ? String(payload.pet_id) : '');
+  }
   if (payload.title !== undefined) formData.append('title', payload.title);
   if (payload.description !== undefined) formData.append('description', payload.description);
   if (payload.species !== undefined) formData.append('species', payload.species);
-  if (payload.breed !== undefined) formData.append('breed', payload.breed);
-  if (payload.age_description !== undefined) formData.append('age_description', payload.age_description);
+  if (payload.breed !== undefined) formData.append('breed', payload.breed ?? '');
+  if (payload.age_description !== undefined) {
+    formData.append('age_description', payload.age_description ?? '');
+  }
   if (payload.gender !== undefined) formData.append('gender', payload.gender);
-  if (payload.health_status !== undefined) formData.append('health_status', payload.health_status);
+  if (payload.health_status !== undefined) formData.append('health_status', payload.health_status ?? '');
   if (payload.adoption_conditions !== undefined) {
-    formData.append('adoption_conditions', payload.adoption_conditions);
+    formData.append('adoption_conditions', payload.adoption_conditions ?? '');
   }
   if (payload.contact_phone !== undefined) formData.append('contact_phone', payload.contact_phone);
   if (payload.status !== undefined) formData.append('status', payload.status);
 
-  payload.images?.forEach((url) => formData.append('images[]', url));
+  if (payload.images !== undefined) {
+    if (payload.images.length === 0) {
+      formData.append('images', '');
+    } else {
+      payload.images.forEach((url) => formData.append('images[]', url));
+    }
+  }
   payload.image_files?.forEach((file) => appendFileToFormData(formData, 'image_files[]', file));
 
   return formData;

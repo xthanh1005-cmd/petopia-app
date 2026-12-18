@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { ErrorView } from '@/components/feedback/Error';
 import { Loading } from '@/components/feedback/Loading';
 import { useToast } from '@/components/feedback/Toast';
@@ -17,13 +17,14 @@ import { petService } from '@/services/pet.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { Pet, PetImage } from '@/types/models';
-import { formatPetAge, getGenderLabel, resolveImageUrl } from '@/utils/format';
+import { confirmAction, formatPetAge, getGenderLabel, resolveImageUrl } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function PetDetailScreen() {
   const { id, adoptionId } = useLocalSearchParams<{ id: string; adoptionId?: string }>();
-  const { user } = useAuth();
+  const { user, requireAuth } = useAuth();
   const { showToast } = useToast();
+  const hasFocusedRef = useRef(false);
 
   const [pet, setPet] = useState<Pet | null>(null);
   const [images, setImages] = useState<PetImage[]>([]);
@@ -50,6 +51,16 @@ export default function PetDetailScreen() {
   useEffect(() => {
     if (id) void loadData();
   }, [id, loadData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (id) void loadData();
+    }, [id, loadData])
+  );
 
   const isOwner = Boolean(user && pet && user.id === pet.user_id);
 
@@ -79,35 +90,46 @@ export default function PetDetailScreen() {
     }
   };
 
-  const handleDeleteImage = async (imageId: number) => {
+  const handleDeleteImage = (imageId: number) => {
     if (!pet) return;
-    try {
-      await petService.deletePetImage(pet.id, imageId);
-      showToast('Đã xóa ảnh.');
-      await loadData();
-    } catch (err) {
-      showToast(extractApiError(err).message, 'error');
-    }
+    confirmAction(
+      'Xóa ảnh thú cưng',
+      'Bạn muốn xóa ảnh này?',
+      async () => {
+        try {
+          await petService.deletePetImage(pet.id, imageId);
+          showToast('Đã xóa ảnh.');
+          await loadData();
+        } catch (err) {
+          showToast(extractApiError(err).message, 'error');
+        }
+      },
+      'Xóa',
+      true
+    );
   };
 
   const handleDeletePet = () => {
     if (!pet) return;
-    Alert.alert('Xóa hồ sơ thú cưng', `Bạn chắc chắn muốn xóa hồ sơ của ${pet.name}?`, [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await petService.deletePet(pet.id);
-            showToast('Đã xóa hồ sơ thú cưng.');
+    confirmAction(
+      'Xóa hồ sơ thú cưng',
+      `Bạn chắc chắn muốn xóa hồ sơ của ${pet.name}?`,
+      async () => {
+        try {
+          await petService.deletePet(pet.id);
+          showToast('Đã xóa hồ sơ thú cưng.');
+          if (router.canGoBack()) {
             router.back();
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
+          } else {
+            router.replace('/pets');
           }
-        },
+        } catch (err) {
+          showToast(extractApiError(err).message, 'error');
+        }
       },
-    ]);
+      'Xóa',
+      true
+    );
   };
 
   if (loading) {
@@ -136,13 +158,15 @@ export default function PetDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
         <View className="relative">
           <PetGallery images={galleryUrls} height={300} />
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/pets'))}
-            style={shadows.floating}
-            className="absolute left-4 top-4 h-10 w-10 items-center justify-center rounded-full bg-white/95"
-          >
-            <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-          </Pressable>
+          <View className="absolute left-4 right-4 top-4 flex-row items-center justify-between">
+            <Pressable
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/pets'))}
+              style={shadows.floating}
+              className="h-10 w-10 items-center justify-center rounded-full bg-white/95"
+            >
+              <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+            </Pressable>
+          </View>
         </View>
 
         <View className="px-4 -mt-8 pb-8">
@@ -273,7 +297,12 @@ export default function PetDetailScreen() {
           <Button
             title="Gửi yêu cầu nhận nuôi"
             size="lg"
-            onPress={() => router.push(`/adoptions/${adoptionId}`)}
+            onPress={() => {
+              const targetUrl = `/adoptions/${adoptionId}/request`;
+              if (requireAuth(targetUrl)) {
+                router.push(targetUrl);
+              }
+            }}
           />
         </View>
       )}

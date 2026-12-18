@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, PressableProps, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, PressableProps, Text, View } from 'react-native';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 
@@ -48,9 +48,9 @@ export function Button({
   }[variant];
 
   const sizeClass = {
-    sm: 'h-10 px-4',
-    md: 'h-[50px] px-6',
-    lg: 'h-[54px] px-7',
+    sm: 'min-h-[40px] py-2 px-3.5',
+    md: 'min-h-[50px] py-3 px-5',
+    lg: 'min-h-[54px] py-3 px-6',
   }[size];
 
   const textSize = size === 'sm' ? 'text-sm' : 'text-base';
@@ -71,7 +71,13 @@ export function Button({
       ) : (
         <View className="flex-row items-center justify-center">
           {leftIcon ? <View className="mr-2">{leftIcon}</View> : null}
-          <Text className={`font-bold ${textSize} ${textVariant}`}>{title}</Text>
+          <Text
+            maxFontSizeMultiplier={1.15}
+            style={Platform.OS === 'android' ? { fontFamily: 'Roboto' } : undefined}
+            className={`font-bold text-center flex-shrink ${textSize} ${textVariant}`}
+          >
+            {title}
+          </Text>
           {rightIcon ? <View className="ml-2">{rightIcon}</View> : null}
         </View>
       )}

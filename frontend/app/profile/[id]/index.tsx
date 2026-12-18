@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { PostCard } from '@/components/community/PostCard';
 import { EmptyState } from '@/components/feedback/EmptyState';
@@ -20,6 +20,7 @@ import { userService } from '@/services/user.service';
 import { colors } from '@/theme/colors';
 import { shadows } from '@/theme/spacing';
 import { Pet, Post, User } from '@/types/models';
+import { confirmAction } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 type ProfileTab = 'posts' | 'pets' | 'followers' | 'following';
@@ -39,6 +40,7 @@ export default function PublicProfileScreen() {
   const [tabLoading, setTabLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [followBusy, setFollowBusy] = useState(false);
+  const hasFocusedRef = useRef(false);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -86,6 +88,37 @@ export default function PublicProfileScreen() {
   useEffect(() => {
     if (id) void loadTabContent(activeTab);
   }, [id, activeTab, loadTabContent]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      if (id) {
+        void loadProfile();
+        void loadTabContent(activeTab);
+      }
+    }, [id, activeTab, loadProfile, loadTabContent])
+  );
+
+  const handleDeletePost = (post: Post) => {
+    confirmAction(
+      'Xóa bài viết',
+      'Bạn chắc chắn muốn xóa bài viết này?',
+      async () => {
+        try {
+          await postService.deletePost(post.id);
+          setPosts((prev) => prev.filter((p) => p.id !== post.id));
+          showToast('Đã xóa bài viết.');
+        } catch (err) {
+          showToast(extractApiError(err).message, 'error');
+        }
+      },
+      'Xóa',
+      true
+    );
+  };
 
   const isSelf = Boolean(currentUser && profile && currentUser.id === profile.id);
 
@@ -255,6 +288,14 @@ export default function PublicProfileScreen() {
                   isOwner={Boolean(currentUser && currentUser.id === post.user_id)}
                   onPress={() => router.push(`/community/${post.id}`)}
                   onToggleLike={() => handleToggleLike(post)}
+                  onEdit={() => router.push(`/community/edit/${post.id}`)}
+                  onDelete={() => handleDeletePost(post)}
+                  onReport={() => {
+                    const targetUrl = `/reports/create?target_type=post&target_id=${post.id}`;
+                    if (requireAuth(targetUrl)) {
+                      router.push(targetUrl);
+                    }
+                  }}
                 />
               ))
             ) : (

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { AdoptionPostForm } from '@/components/adoptions/AdoptionCard';
 import { ErrorView } from '@/components/feedback/Error';
 import { Loading } from '@/components/feedback/Loading';
@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { AdoptionPostPayload, adoptionService } from '@/services/adoption.service';
 import { petService } from '@/services/pet.service';
 import { AdoptionPost, Pet } from '@/types/models';
+import { confirmAction } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function EditAdoptionScreen() {
@@ -67,22 +68,21 @@ export default function EditAdoptionScreen() {
   };
 
   const handleClosePost = () => {
-    Alert.alert('Đóng tin nhận nuôi', 'Bạn muốn đóng tin này và ngừng nhận yêu cầu?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Đóng tin',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await adoptionService.updateAdoptionStatus(id, 'closed');
-            showToast('Đã đóng tin nhận nuôi.');
-            router.replace(`/adoptions/${id}`);
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
+    confirmAction(
+      'Đóng tin nhận nuôi',
+      'Bạn muốn đóng tin này và ngừng nhận yêu cầu?',
+      async () => {
+        try {
+          await adoptionService.updateAdoptionStatus(id, 'closed');
+          showToast('Đã đóng tin nhận nuôi.');
+          router.replace(`/adoptions/${id}`);
+        } catch (err) {
+          showToast(extractApiError(err).message, 'error');
+        }
       },
-    ]);
+      'Đóng tin',
+      true
+    );
   };
 
   return (

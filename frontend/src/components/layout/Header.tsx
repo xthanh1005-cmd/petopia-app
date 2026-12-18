@@ -46,6 +46,7 @@ export function Header({
             <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
           </Pressable>
         )}
+
         <View className="flex-1">
           <Text className="text-[19px] font-bold text-navy" numberOfLines={1}>
             {title}

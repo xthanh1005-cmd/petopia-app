@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   Image,
   Platform,
   Pressable,
@@ -25,6 +26,11 @@ interface TextInputProps extends RNTextInputProps {
   containerClassName?: string;
 }
 
+const webNoOutlineStyle =
+  Platform.OS === 'web'
+    ? ({ outlineStyle: 'none', outlineWidth: 0, boxShadow: 'none' } as never)
+    : undefined;
+
 export function TextInput({
   label,
   required = false,
@@ -35,33 +41,100 @@ export function TextInput({
   multiline = false,
   containerClassName = '',
   className = '',
+  style,
+  value,
+  defaultValue,
+  placeholder,
   onFocus,
   onBlur,
   ...rest
 }: TextInputProps) {
   const [focused, setFocused] = useState(false);
   const [secure, setSecure] = useState(isPassword);
+  const inputRef = useRef<React.ComponentRef<typeof RNTextInput>>(null);
 
-  const borderClass = error
-    ? 'border-rose-400 bg-rose-50/30'
+  const hasValue =
+    (typeof value === 'string' && value.length > 0) ||
+    (typeof defaultValue === 'string' && defaultValue.length > 0);
+  const isFloating = focused || hasValue;
+
+  const anim = useRef(new Animated.Value(isFloating ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: isFloating ? 1 : 0,
+      duration: 160,
+      useNativeDriver: false,
+    }).start();
+  }, [anim, isFloating]);
+
+  const borderStyle = error
+    ? { borderColor: colors.danger, borderWidth: 1.5 }
     : focused
-      ? 'border-brand bg-white'
-      : 'border-slate-200 bg-white';
+      ? { borderColor: colors.primary, borderWidth: 2 }
+      : { borderColor: '#CBD5E1', borderWidth: 1 };
+
+  const restingTop = multiline ? 16 : 16;
+  const restingLeft = leftIcon ? 42 : 14;
+
+  const labelTop = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [restingTop, -10],
+  });
+
+  const labelLeft = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [restingLeft, 12],
+  });
+
+  const labelFontSize = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [15, 12],
+  });
+
+  const labelColor = error
+    ? colors.danger
+    : focused
+      ? colors.primary
+      : isFloating
+        ? colors.textSecondary
+        : colors.textMuted;
 
   return (
-    <View className={`mb-4 ${containerClassName}`}>
-      {label && (
-        <Text className="mb-1.5 text-[13px] font-semibold text-navy">
-          {label}
-          {required ? <Text className="text-rose-500"> *</Text> : null}
-        </Text>
-      )}
-
-      <View
-        className={`flex-row items-center rounded-2xl border px-4 ${
-          multiline ? 'min-h-[112px] items-start py-3' : 'h-[52px]'
-        } ${borderClass}`}
+    <View className={`mt-2 mb-4 ${containerClassName}`}>
+      <Pressable
+        onPress={() => inputRef.current?.focus()}
+        style={borderStyle}
+        className={`relative flex-row items-center rounded-2xl bg-white px-4 ${
+          multiline ? 'min-h-[116px] items-start pt-4 pb-3' : 'h-[54px]'
+        }`}
       >
+        {label ? (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: labelTop,
+              left: labelLeft,
+              zIndex: 10,
+              backgroundColor: colors.white,
+              paddingHorizontal: 6,
+            }}
+          >
+            <Animated.Text
+              numberOfLines={1}
+              style={{
+                fontSize: labelFontSize,
+                fontWeight: isFloating ? '600' : '500',
+                color: labelColor,
+              }}
+            >
+              {label}
+              {required ? <Text className="text-rose-500"> *</Text> : null}
+            </Animated.Text>
+          </Animated.View>
+        ) : null}
+
         {leftIcon && (
           <View className={`mr-2.5 ${multiline ? 'mt-0.5' : ''}`}>
             <Ionicons
@@ -73,6 +146,10 @@ export function TextInput({
         )}
 
         <RNTextInput
+          ref={inputRef}
+          value={value}
+          defaultValue={defaultValue}
+          placeholder={label ? (focused ? placeholder : '') : placeholder}
           placeholderTextColor={colors.textMuted}
           secureTextEntry={secure}
           multiline={multiline}
@@ -85,6 +162,7 @@ export function TextInput({
             setFocused(false);
             onBlur?.(e);
           }}
+          style={[webNoOutlineStyle, style]}
           className={`flex-1 text-[15px] text-navy ${multiline ? 'min-h-[86px]' : ''} ${className}`}
           {...rest}
         />
@@ -102,7 +180,7 @@ export function TextInput({
             />
           </Pressable>
         )}
-      </View>
+      </Pressable>
 
       {error ? (
         <View className="mt-1.5 flex-row items-center">
@@ -149,6 +227,17 @@ export function DatePickerField({
 }: DatePickerFieldProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [pickerMode, setPickerMode] = useState<'date' | 'time'>('date');
+  const hasValue = Boolean(value && value.trim().length > 0);
+  const isFloating = showPicker || hasValue;
+  const anim = useRef(new Animated.Value(isFloating ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: isFloating ? 1 : 0,
+      duration: 160,
+      useNativeDriver: false,
+    }).start();
+  }, [anim, isFloating]);
 
   const parsedDate = (() => {
     if (!value) return new Date();
@@ -204,29 +293,73 @@ export function DatePickerField({
     ? mode === 'datetime'
       ? formatDateTime(value)
       : formatDate(value)
-    : placeholder;
+    : showPicker
+      ? placeholder
+      : '';
+
+  const labelTop = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [16, -10],
+  });
+  const labelLeft = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [42, 12],
+  });
+  const labelFontSize = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [15, 12],
+  });
+
+  const borderStyle = error
+    ? { borderColor: colors.danger, borderWidth: 1.5 }
+    : showPicker
+      ? { borderColor: colors.primary, borderWidth: 2 }
+      : { borderColor: '#CBD5E1', borderWidth: 1 };
 
   return (
-    <View className="mb-4">
-      <Text className="mb-1.5 text-[13px] font-semibold text-navy">
-        {label}
-        {required ? <Text className="text-rose-500"> *</Text> : null}
-      </Text>
-
+    <View className="mt-2 mb-4">
       <Pressable
         onPress={() => {
           setPickerMode('date');
           setShowPicker((prev) => !prev);
         }}
-        className={`h-[52px] flex-row items-center justify-between rounded-2xl border px-4 bg-white ${
-          error ? 'border-rose-400' : 'border-slate-200'
-        }`}
+        style={borderStyle}
+        className="relative h-[54px] flex-row items-center justify-between rounded-2xl px-4 bg-white"
       >
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: labelTop,
+            left: labelLeft,
+            zIndex: 10,
+            backgroundColor: colors.white,
+            paddingHorizontal: 6,
+          }}
+        >
+          <Animated.Text
+            style={{
+              fontSize: labelFontSize,
+              fontWeight: isFloating ? '600' : '500',
+              color: error
+                ? colors.danger
+                : showPicker
+                  ? colors.primary
+                  : isFloating
+                    ? colors.textSecondary
+                    : colors.textMuted,
+            }}
+          >
+            {label}
+            {required ? <Text className="text-rose-500"> *</Text> : null}
+          </Animated.Text>
+        </Animated.View>
+
         <View className="flex-row items-center flex-1">
           <Ionicons
             name="calendar-outline"
             size={18}
-            color={error ? colors.danger : colors.primary}
+            color={error ? colors.danger : showPicker ? colors.primary : colors.textMuted}
           />
           <Text
             className={`ml-2.5 text-[15px] ${value ? 'text-navy font-medium' : 'text-muted'}`}

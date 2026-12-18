@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { useToast } from '@/components/feedback/Toast';
 import { Header } from '@/components/layout/Header';
 import { Screen } from '@/components/layout/Screen';
@@ -57,6 +57,7 @@ export default function LoginScreen() {
       <Header
         title="Đăng nhập"
         onBack={() => {
+          consumePendingRedirect();
           if (router.canGoBack()) {
             router.back();
           } else {
@@ -67,8 +68,12 @@ export default function LoginScreen() {
       />
 
       <View className="mt-4 mb-7 items-center">
-        <View className="h-16 w-16 items-center justify-center rounded-full bg-pastel-blue mb-3">
-          <Ionicons name="paw" size={30} color={colors.primary} />
+        <View style={{ width: 64, height: 64, borderRadius: 32, overflow: 'hidden', marginBottom: 12 }}>
+          <Image
+            source={require('../../../assets/logo.png')}
+            style={{ width: 64, height: 64, borderRadius: 32, transform: [{ scale: 1.12 }] }}
+            resizeMode="cover"
+          />
         </View>
         <Text className="text-2xl font-extrabold text-navy">Chào mừng trở lại!</Text>
         <Text className="mt-1.5 text-sm text-slate-sub text-center">
@@ -91,7 +96,7 @@ export default function LoginScreen() {
         keyboardType="email-address"
         autoCapitalize="none"
         leftIcon="mail-outline"
-        placeholder="example@gmail.com"
+        placeholder="tenban@gmail.com"
         error={getFieldError(apiErrors, 'email', localErrors.email)}
       />
 
@@ -110,9 +115,9 @@ export default function LoginScreen() {
         <Button title="Đăng nhập" onPress={handleLogin} loading={submitting} size="lg" />
       </View>
 
-      <View className="mt-6 flex-row items-center justify-center gap-1.5">
+      <View className="mt-6 flex-row flex-wrap items-center justify-center gap-1.5">
         <Text className="text-sm text-slate-sub">Chưa có tài khoản?</Text>
-        <Pressable onPress={() => router.push('/(auth)/register')}>
+        <Pressable onPress={() => router.push('/(auth)/register')} className="px-1 py-0.5">
           <Text className="text-sm font-bold text-brand">Đăng ký ngay</Text>
         </Pressable>
       </View>

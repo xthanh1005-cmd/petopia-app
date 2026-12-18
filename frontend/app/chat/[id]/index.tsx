@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -25,7 +24,7 @@ import { chatService } from '@/services/chat.service';
 import { colors } from '@/theme/colors';
 import { PickedFile } from '@/types/api';
 import { Conversation, Message } from '@/types/models';
-import { formatDateTime, resolveImageUrl } from '@/utils/format';
+import { confirmAction, formatDateTime, resolveImageUrl } from '@/utils/format';
 import { extractApiError } from '@/utils/validation';
 
 export default function ChatConversationScreen() {
@@ -111,21 +110,14 @@ export default function ChatConversationScreen() {
 
   const handleDeleteMessage = (msg: Message) => {
     if (msg.sender_id !== user?.id) return;
-    Alert.alert('Xóa tin nhắn', 'Bạn muốn xóa tin nhắn này?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await chatService.deleteMessage(msg.id);
-            setMessages((prev) => prev.filter((m) => m.id !== msg.id));
-          } catch (err) {
-            showToast(extractApiError(err).message, 'error');
-          }
-        },
-      },
-    ]);
+    confirmAction('Xóa tin nhắn', 'Bạn muốn xóa tin nhắn này?', async () => {
+      try {
+        await chatService.deleteMessage(msg.id);
+        setMessages((prev) => prev.filter((m) => m.id !== msg.id));
+      } catch (err) {
+        showToast(extractApiError(err).message, 'error');
+      }
+    }, 'Xóa', true);
   };
 
   return (
@@ -151,8 +143,8 @@ export default function ChatConversationScreen() {
           <ErrorView message={error} onRetry={loadChat} />
         ) : (
           <FlatList
-            data={messages}
-            inverted
+            data={Platform.OS === 'web' ? [...messages].reverse() : messages}
+            inverted={Platform.OS !== 'web'}
             keyExtractor={(item) => String(item.id)}
             contentContainerStyle={{ padding: 16, flexGrow: 1 }}
             renderItem={({ item }) => {
@@ -182,9 +174,16 @@ export default function ChatConversationScreen() {
                       </Text>
                     ) : null}
                   </View>
-                  <Text className="mt-1 px-1 text-[10px] text-muted">
-                    {formatDateTime(item.created_at)}
-                  </Text>
+                  <View className="mt-1 flex-row items-center gap-2 px-1">
+                    <Text className="text-[10px] text-muted">
+                      {formatDateTime(item.created_at)}
+                    </Text>
+                    {isMine && (
+                      <Pressable onPress={() => handleDeleteMessage(item)} hitSlop={6}>
+                        <Ionicons name="trash-outline" size={12} color={colors.textMuted} />
+                      </Pressable>
+                    )}
+                  </View>
                 </Pressable>
               );
             }}
@@ -219,8 +218,15 @@ export default function ChatConversationScreen() {
             <RNTextInput
               value={text}
               onChangeText={setText}
+              onSubmitEditing={() => void handleSend()}
+              returnKeyType="send"
               placeholder="Nhập tin nhắn..."
               placeholderTextColor={colors.textMuted}
+              style={
+                Platform.OS === 'web'
+                  ? ({ outlineStyle: 'none', outlineWidth: 0, boxShadow: 'none' } as never)
+                  : undefined
+              }
               className="flex-1 rounded-full border border-slate-200 bg-surface px-4 py-2.5 text-sm text-navy"
             />
 
