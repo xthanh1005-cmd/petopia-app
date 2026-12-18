@@ -256,15 +256,25 @@ export function getStatusMeta(status?: string | null): {
 
 export function resolveImageUrl(url?: string | null): string | undefined {
   if (!url) return undefined;
-  if (
-    url.startsWith('http://') ||
-    url.startsWith('https://') ||
-    url.startsWith('file://') ||
-    url.startsWith('data:') ||
-    url.startsWith('blob:')
-  ) {
-    return url;
-  }
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+
   const origin = API_BASE_URL.replace(/\/api\/?$/, '');
-  return `${origin}/${url.replace(/^\/+/, '')}`;
+  const localUploadMatch = trimmed.match(
+    /^https?:\/\/(?:localhost|127\.0\.0\.1|10\.0\.2\.2|0\.0\.0\.0|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?(?:\/[^?#]*)?(\/uploads\/.+)$/i
+  );
+  if (localUploadMatch) {
+    return `${origin}${localUploadMatch[1]}`;
+  }
+
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('file://') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:')
+  ) {
+    return trimmed;
+  }
+  return `${origin}/${trimmed.replace(/^\/+/, '')}`;
 }

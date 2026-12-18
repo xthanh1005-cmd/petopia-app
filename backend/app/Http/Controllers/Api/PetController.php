@@ -10,14 +10,64 @@ use Illuminate\Validation\Rule;
 
 class PetController extends ApiController
 {
+    private function applySpeciesFilter($query, mixed $rawSpecies): void
+    {
+        $species = trim((string) $rawSpecies);
+        if ($species === '') {
+            return;
+        }
+
+        $speciesList = array_values(array_filter(array_map('trim', explode(',', $species)), fn ($s) => $s !== ''));
+        if (count($speciesList) === 1) {
+            $query->where('species', $speciesList[0]);
+        } elseif (count($speciesList) > 1) {
+            $query->whereIn('species', $speciesList);
+        }
+    }
+
+    public function publicIndex(Request $request): JsonResponse
+    {
+        $query = Pet::query()
+            ->with([
+                'user:id,full_name,avatar,phone',
+                'images' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
+            ]);
+
+        $this->applySpeciesFilter($query, $request->query('species'));
+
+        if ($status = trim((string) $request->query('status', ''))) {
+            $query->where('status', $status);
+        }
+
+        if ($userId = $request->query('user_id')) {
+            $query->where('user_id', (int) $userId);
+        }
+
+        if ($search = trim((string) $request->query('q', ''))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('breed', 'like', "%{$search}%")
+                    ->orWhere('color', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->query('sort') === 'latest') {
+            $query->latest('id');
+        } else {
+            $query->orderBy('id');
+        }
+
+        $pets = $query->paginate($this->perPage($request, 20, 50));
+
+        return $this->paginated($pets);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $query = $request->user()->pets()
             ->with(['images' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')]);
 
-        if ($species = trim((string) $request->query('species', ''))) {
-            $query->where('species', $species);
-        }
+        $this->applySpeciesFilter($query, $request->query('species'));
 
         if ($status = trim((string) $request->query('status', ''))) {
             $query->where('status', $status);

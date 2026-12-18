@@ -48,6 +48,19 @@ function buildPetFormData(payload: Partial<PetPayload>): FormData {
 }
 
 export const petService = {
+  async getPublicPets(
+    params?: PaginationParams & {
+      species?: string;
+      status?: string;
+      q?: string;
+      user_id?: number;
+      sort?: 'latest';
+    }
+  ): Promise<PaginatedResponse<Pet>> {
+    const res = await api.get<PaginatedResponse<Pet>>('/pets/public', { params });
+    return res.data;
+  },
+
   async getMyPets(
     params?: PaginationParams & { species?: string; status?: string; q?: string }
   ): Promise<PaginatedResponse<Pet>> {

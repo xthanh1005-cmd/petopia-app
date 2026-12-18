@@ -16,18 +16,29 @@ function extractHost(raw?: string | null): string | null {
   return cleaned || null;
 }
 
+function isLocalWebHost(hostname?: string | null): boolean {
+  if (!hostname) return true;
+  const normalized = hostname.toLowerCase();
+  return normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '[::1]';
+}
+
 function resolveApiBaseUrl(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
-  if (envUrl) {
-    return envUrl;
-  }
 
   if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && window.location?.hostname) {
+    const hostname = typeof window !== 'undefined' ? window.location?.hostname : undefined;
+    if (envUrl && (!/ngrok/i.test(envUrl) || !isLocalWebHost(hostname))) {
+      return envUrl;
+    }
+    if (hostname) {
       const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
-      return `${protocol}//${window.location.hostname}:8000/api`;
+      return `${protocol}//${hostname}:8000/api`;
     }
     return 'http://localhost:8000/api';
+  }
+
+  if (envUrl) {
+    return envUrl;
   }
 
   const manifestExtra = (

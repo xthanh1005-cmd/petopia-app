@@ -49,7 +49,7 @@ export default function StoresTabScreen() {
   );
 
   const { items, loading, refreshing, loadingMore, error, refresh, reload, loadMore } =
-    usePagination<PetStore>(fetcher, [categoryId, sort, debouncedQuery]);
+    usePagination<PetStore>(fetcher, [categoryId, sort, debouncedQuery], { perPage: 20 });
 
   useFocusEffect(
     useCallback(() => {

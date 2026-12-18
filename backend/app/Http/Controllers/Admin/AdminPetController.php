@@ -14,7 +14,8 @@ class AdminPetController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Pet::with(['user', 'healthRecords', 'reminders', 'lostReports'])->withCount(['healthRecords', 'reminders']);
+        $query = Pet::with(['user', 'images' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'), 'healthRecords', 'reminders', 'lostReports'])
+            ->withCount(['healthRecords', 'reminders']);
 
         if ($search = trim((string) $request->get('q', ''))) {
             $query->where(function ($q) use ($search) {

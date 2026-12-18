@@ -49,7 +49,7 @@
                     <tr class="hover:bg-canvas/40">
                         <td class="py-3.5 px-4">
                             <div class="flex items-center gap-3">
-                                <img src="{{ $pet->avatar ?? 'https://ui-avatars.com/api/?name='.urlencode($pet->name) }}"
+                                <img src="{{ $pet->avatar ?: ($pet->images->first()?->image_url ?: 'https://ui-avatars.com/api/?name='.urlencode($pet->name)) }}"
                                      alt="{{ $pet->name }}" class="w-10 h-10 rounded-xl object-cover border border-line shrink-0">
                                 <div>
                                     <div class="font-semibold text-ink">{{ $pet->name }}</div>

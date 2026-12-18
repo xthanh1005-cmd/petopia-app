@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use App\Models\User;
+use App\Support\MediaUrl;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,7 +71,7 @@ abstract class ApiController extends Controller
         $filename = Str::uuid() . '.' . strtolower($ext);
         $file->move($dir, $filename);
 
-        return asset('uploads/' . $folder . '/' . $filename);
+        return MediaUrl::toUrl('/uploads/' . $folder . '/' . $filename);
     }
 
     protected function haversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float

@@ -40,6 +40,7 @@ function getPageTitle(pathname: string): string {
   if (/^\/stores\/[^/]+\/services$/.test(path)) return 'Dịch vụ cửa hàng';
   if (path.startsWith('/stores/')) return 'Chi tiết cửa hàng';
   if (path === '/pets') return 'Thú cưng của tôi';
+  if (path === '/pets/explore') return 'Cộng đồng thú cưng';
   if (path === '/pets/create') return 'Thêm thú cưng';
   if (path.startsWith('/pets/edit/')) return 'Chỉnh sửa thú cưng';
   if (path.startsWith('/pets/')) return 'Chi tiết thú cưng';

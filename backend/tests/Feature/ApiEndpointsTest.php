@@ -315,20 +315,20 @@ class ApiEndpointsTest extends TestCase
     public function test_chat_notifications_and_reports(): void
     {
         $long = User::where('email', 'long.nguyen@gmail.com')->firstOrFail();
-        $mai = User::where('email', 'mai.tran@gmail.com')->firstOrFail();
+        $bao = User::where('email', 'bao.pham@gmail.com')->firstOrFail();
 
         Sanctum::actingAs($long);
 
         // Create direct conversation (201), then verify second call reuses existing (200)
         $convRes = $this->postJson('/api/conversations', [
             'conversation_type' => 'direct',
-            'participant_id' => $mai->id,
+            'participant_id' => $bao->id,
         ])->assertCreated();
         $convId = $convRes->json('data.id');
 
         $this->postJson('/api/conversations', [
             'conversation_type' => 'direct',
-            'participant_id' => $mai->id,
+            'participant_id' => $bao->id,
         ])->assertOk()->assertJsonPath('data.id', $convId);
 
         $msgRes = $this->postJson("/api/conversations/{$convId}/messages", [
@@ -340,7 +340,7 @@ class ApiEndpointsTest extends TestCase
         $this->getJson('/api/conversations')->assertOk();
         $this->getJson("/api/conversations/{$convId}/messages")->assertOk();
 
-        Sanctum::actingAs($mai);
+        Sanctum::actingAs($bao);
         $this->postJson("/api/conversations/{$convId}/read")->assertOk();
 
         // Notifications
@@ -365,14 +365,40 @@ class ApiEndpointsTest extends TestCase
         $storeOwner = User::where('email', 'hung.petspa@gmail.com')->firstOrFail();
         $long = User::where('email', 'long.nguyen@gmail.com')->firstOrFail();
 
+        // Public pets directory returns all 50 seeded pets with valid upload image files
+        $publicPetsRes = $this->getJson('/api/pets/public?per_page=50')->assertOk();
+        $this->assertSame(50, $publicPetsRes->json('meta.total'));
+        foreach ($publicPetsRes->json('data') as $petRow) {
+            $parsedPath = parse_url((string) ($petRow['avatar'] ?? ''), PHP_URL_PATH);
+            $this->assertNotEmpty($parsedPath);
+            $this->assertFileExists(public_path(ltrim($parsedPath, '/')));
+        }
+
+        // Multi-species filter for "Thú nhỏ & cá" (Hamster=10, Sóc=5, Cá=5 => 20)
+        $this->getJson('/api/pets/public?species=' . urlencode('Hamster,Sóc,Cá') . '&per_page=50')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 20);
+
+        // Public stores directory returns all 20 seeded stores with valid upload image files
+        $storesRes = $this->getJson('/api/stores?per_page=20')->assertOk();
+        $this->assertSame(20, $storesRes->json('meta.total'));
+        foreach ($storesRes->json('data') as $storeRow) {
+            $imgUrl = $storeRow['images'][0]['image_url'] ?? '';
+            $parsedPath = parse_url((string) $imgUrl, PHP_URL_PATH);
+            $this->assertNotEmpty($parsedPath);
+            $this->assertFileExists(public_path(ltrim($parsedPath, '/')));
+        }
+
         $this->getJson('/api/store-categories')->assertOk();
-        $this->getJson('/api/stores?lat=10.75548&lng=106.67891&radius_km=10&sort=distance')->assertOk();
+        $this->getJson('/api/stores?lat=10.792299&lng=106.6793074&radius_km=10&sort=distance')->assertOk();
         $this->getJson('/api/stores/1')->assertOk();
         $this->getJson('/api/stores/1/services')->assertOk();
         $this->getJson('/api/stores/1/reviews')->assertOk();
 
-        // Pending store id=6 hidden from public
-        $this->getJson('/api/stores/6')->assertNotFound();
+        // Pending store hidden from public
+        $pendingStore = PetStore::findOrFail(20);
+        $pendingStore->update(['status' => 'pending', 'approved_by' => null, 'approved_at' => null]);
+        $this->getJson('/api/stores/20')->assertNotFound();
 
         Sanctum::actingAs($storeOwner);
         $this->getJson('/api/my-stores')->assertOk();

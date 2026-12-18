@@ -43,6 +43,7 @@ Route::get('/users/{user}/pets', [UserController::class, 'pets']);
 Route::get('/users/{user}/posts', [UserController::class, 'posts']);
 
 // Public Pet View
+Route::get('/pets/public', [PetController::class, 'publicIndex']);
 Route::get('/pets/{pet}', [PetController::class, 'show']);
 Route::get('/pets/{pet}/images', [PetController::class, 'images']);
 
